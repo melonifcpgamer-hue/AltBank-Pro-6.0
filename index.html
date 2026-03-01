@@ -10,19 +10,69 @@
         theme: {
           extend: {
             colors: {
-              background: '#f0f9ff', // Alice Blue / Very light blue
-              surface: '#ffffff', // White
-              primary: '#0ea5e9', // Sky 500 (Light Blue)
-              secondary: '#64748b', // Slate 500
-              success: '#10b981', // Emerald 500
-              danger: '#ef4444', // Red 500
-              dark: '#0f172a', // Slate 900 (for text)
+              background: 'var(--background)',
+              surface: 'var(--surface)',
+              primary: 'var(--primary)',
+              secondary: 'var(--secondary)',
+              success: 'var(--success)',
+              danger: 'var(--danger)',
+              dark: 'var(--dark)',
             }
           }
         }
       }
     </script>
     <style>
+      :root {
+        --background: #f0f9ff;
+        --surface: #ffffff;
+        --primary: #0ea5e9;
+        --secondary: #64748b;
+        --success: #10b981;
+        --danger: #ef4444;
+        --dark: #0f172a;
+      }
+
+      [data-theme='dark'] {
+        --background: #0f172a;
+        --surface: #1e293b;
+        --primary: #38bdf8;
+        --secondary: #94a3b8;
+        --success: #34d399;
+        --danger: #f87171;
+        --dark: #f1f5f9;
+      }
+
+      [data-theme='midnight'] {
+        --background: #020617;
+        --surface: #0f172a;
+        --primary: #818cf8;
+        --secondary: #6366f1;
+        --success: #4ade80;
+        --danger: #fb7185;
+        --dark: #f8fafc;
+      }
+
+      [data-theme='emerald'] {
+        --background: #f0fdf4;
+        --surface: #ffffff;
+        --primary: #10b981;
+        --secondary: #059669;
+        --success: #047857;
+        --danger: #ef4444;
+        --dark: #064e3b;
+      }
+
+      [data-theme='rose'] {
+        --background: #fff1f2;
+        --surface: #ffffff;
+        --primary: #f43f5e;
+        --secondary: #e11d48;
+        --success: #10b981;
+        --danger: #be123c;
+        --dark: #4c0519;
+      }
+
       /* Custom scrollbar for webkit */
       ::-webkit-scrollbar {
         width: 8px;

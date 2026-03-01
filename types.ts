@@ -25,6 +25,7 @@ export interface Transaction {
     total: number;
   };
   isPast?: boolean; // New field for Retroactive/CashBook entries
+  nextInvoice?: boolean; // If true, shifts the transaction to the next month's invoice
 }
 
 export interface CreditCard {
@@ -72,6 +73,7 @@ export interface UserProfile {
   name: string;
   email: string;
   estimatedIncome: number;
+  theme?: 'default' | 'dark' | 'midnight' | 'emerald' | 'rose';
 }
 
 export interface AppState {

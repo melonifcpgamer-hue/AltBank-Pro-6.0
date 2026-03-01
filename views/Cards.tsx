@@ -8,22 +8,24 @@ interface Props {
   deleteCard: (id: string) => void;
 }
 
+import { getContrastClass } from '../colorUtils';
+
 const INSTITUTIONS = [
   'PicPay', 'Next', 'PagBank', 'Mercado Pago', 'Banco Will', 'Caixa', 'Nubank', 'Inter', 'Itaú', 'Bradesco', 'C6 Bank', 'Santander', 'Outro'
 ];
 
 const COLORS = [
-  { name: 'Azul', hex: 'bg-blue-600' },
-  { name: 'Ciano', hex: 'bg-cyan-500' },
-  { name: 'Roxo', hex: 'bg-purple-600' },
-  { name: 'Verde', hex: 'bg-emerald-500' },
-  { name: 'Laranja', hex: 'bg-orange-500' },
-  { name: 'Preto', hex: 'bg-slate-800' },
-  { name: 'Vermelho', hex: 'bg-red-600' },
-  { name: 'Amarelo', hex: 'bg-yellow-500' },
-  { name: 'Rosa', hex: 'bg-pink-500' },
-  { name: 'Dourado', hex: 'bg-amber-600' },
-  { name: 'Cinza', hex: 'bg-slate-500' },
+  { name: 'Azul', hex: '#2563eb' },
+  { name: 'Ciano', hex: '#06b6d4' },
+  { name: 'Roxo', hex: '#9333ea' },
+  { name: 'Verde', hex: '#10b981' },
+  { name: 'Laranja', hex: '#f97316' },
+  { name: 'Preto', hex: '#1e293b' },
+  { name: 'Vermelho', hex: '#dc2626' },
+  { name: 'Amarelo', hex: '#eab308' },
+  { name: 'Rosa', hex: '#ec4899' },
+  { name: 'Dourado', hex: '#d97706' },
+  { name: 'Cinza', hex: '#64748b' },
 ];
 
 const CardsView: React.FC<Props> = ({ cards, addCard, deleteCard }) => {
@@ -161,28 +163,53 @@ const CardsView: React.FC<Props> = ({ cards, addCard, deleteCard }) => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {cards.map(card => (
-            <div key={card.id} className={`${card.color} p-8 rounded-[2rem] text-white shadow-xl relative overflow-hidden group`}>
-              <div className="relative z-10 flex flex-col h-full justify-between min-h-[160px]">
-                <div className="flex justify-between items-start">
-                  <h4 className="text-xl font-black italic">{card.name}</h4>
-                  <button 
-                    onClick={(e) => { e.stopPropagation(); deleteCard(card.id); }}
-                    className="w-10 h-10 bg-white/10 hover:bg-white/30 rounded-full flex items-center justify-center transition-colors"
-                  >
-                    <Trash2 size={18} />
-                  </button>
+          {cards.map(card => {
+            const textColorClass = getContrastClass(card.color);
+            const isDark = textColorClass === 'text-white';
+            
+            return (
+              <div 
+                key={card.id} 
+                style={{ backgroundColor: card.color }}
+                className={`p-8 rounded-[2rem] ${textColorClass} shadow-xl relative overflow-hidden group`}
+              >
+                <div className="relative z-10 flex flex-col h-full justify-between min-h-[160px]">
+                  <div className="flex justify-between items-start">
+                    <h4 className="text-xl font-black italic">{card.name}</h4>
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); deleteCard(card.id); }}
+                      className={`w-10 h-10 ${isDark ? 'bg-white/10 hover:bg-white/30' : 'bg-black/10 hover:bg-black/30'} rounded-full flex items-center justify-center transition-colors`}
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                  <div className="flex justify-between items-end">
+                    <div className="space-y-1">
+                      <p className={`text-[9px] font-bold ${isDark ? 'text-white/60' : 'text-black/60'} tracking-widest uppercase`}>Limite Principal</p>
+                      <p className="text-xl font-black">R$ {(card.limit || 0).toLocaleString('pt-BR')}</p>
+                    </div>
+                    <div className="text-right space-y-1">
+                      <p className={`text-[9px] font-bold ${isDark ? 'text-white/60' : 'text-black/60'} tracking-widest uppercase`}>Vencimento</p>
+                      <p className="text-xl font-black italic">Dia {card.dueDay}</p>
+                    </div>
+                  </div>
+                  <div className={`mt-4 pt-4 border-t ${isDark ? 'border-white/10' : 'border-black/10'} flex justify-between items-center`}>
+                    <div>
+                      <p className={`text-[8px] font-bold ${isDark ? 'text-white/50' : 'text-black/50'} tracking-widest uppercase`}>Limite Adicional</p>
+                      <p className="text-sm font-black">R$ {(card.additionalLimit || 0).toLocaleString('pt-BR')}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className={`text-[8px] font-bold ${isDark ? 'text-white/50' : 'text-black/50'} tracking-widest uppercase`}>Total</p>
+                      <p className="text-lg font-black">R$ {((card.limit || 0) + (card.additionalLimit || 0)).toLocaleString('pt-BR')}</p>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-[10px] font-bold text-white/60 tracking-widest uppercase">LIMITE TOTAL</p>
-                  <p className="text-3xl font-black">R$ {((card.limit || 0) + (card.additionalLimit || 0)).toLocaleString('pt-BR')}</p>
+                <div className="absolute -bottom-4 -right-4 opacity-10 group-hover:scale-110 transition-transform duration-500">
+                  <CreditCard size={120} />
                 </div>
               </div>
-              <div className="absolute -bottom-4 -right-4 opacity-10 group-hover:scale-110 transition-transform duration-500">
-                <CreditCard size={120} />
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

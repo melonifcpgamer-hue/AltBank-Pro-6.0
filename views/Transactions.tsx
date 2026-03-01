@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AppState, Transaction, TransactionType, PaymentMethod } from '../types';
 import { Plus, Download, Filter, Calendar, Tag, CreditCard as CardIcon } from 'lucide-react';
 
@@ -18,6 +18,39 @@ export default function TransactionsView({ state, onAdd }: TransactionsViewProps
   const [method, setMethod] = useState<PaymentMethod>(PaymentMethod.DEBIT);
   const [category, setCategory] = useState('Outros');
   const [cardId, setCardId] = useState('');
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [nextInvoice, setNextInvoice] = useState(false);
+  const [installments, setInstallments] = useState('1');
+
+  // Automatic Logic for Next Invoice
+  useEffect(() => {
+    if (method === PaymentMethod.CREDIT && cardId && date) {
+        const card = state.cards.find(c => c.id === cardId);
+        if (card) {
+            const transactionDate = new Date(date);
+            const day = transactionDate.getDate() + 1; // Fix timezone offset for calculation (YYYY-MM-DD is UTC 0 usually)
+            // Actually, splitting ISO string gives local date part usually, but let's be safe.
+            // Better: parseInt(date.split('-')[2])
+            const dayOfMonth = parseInt(date.split('-')[2]);
+            
+            // Logic: Closing date is approx 7 days before due date
+            // If Due Day is 15, Closing is 8.
+            // If Day is 12. 12 >= 8 -> Next Invoice.
+            let closingDay = card.dueDay - 7;
+            
+            // Handle early month due dates (e.g. Due 5th -> Closing ~28th prev month)
+            // If closingDay <= 0, it wraps to previous month, effectively meaning "early in the month is already next invoice"
+            // But for simplicity of the requested logic:
+            if (closingDay <= 0) closingDay = 1; // Fallback for very early dates
+            
+            if (dayOfMonth >= closingDay) {
+                setNextInvoice(true);
+            } else {
+                setNextInvoice(false);
+            }
+        }
+    }
+  }, [cardId, date, method, state.cards]);
 
   // FILTER: Only show NON-CREDIT transactions in the Extract.
   // Credit transactions belong in the Invoice view until paid.
@@ -32,23 +65,53 @@ export default function TransactionsView({ state, onAdd }: TransactionsViewProps
     e.preventDefault();
     if (!desc || !amount) return;
 
-    const newTransaction: Transaction = {
-      id: Date.now().toString(),
-      description: desc,
-      amount: parseFloat(amount),
-      type,
-      date: new Date().toISOString(),
-      category,
-      paymentMethod: method,
-      cardId: method === PaymentMethod.CREDIT ? cardId : undefined
-    };
+    const numInstallments = parseInt(installments) || 1;
+    const totalAmount = parseFloat(amount);
+    const installmentValue = totalAmount / numInstallments;
 
-    onAdd(newTransaction);
+    if (method === PaymentMethod.CREDIT && numInstallments > 1) {
+        // Create multiple transactions for installments
+        for (let i = 0; i < numInstallments; i++) {
+            const installmentDate = new Date(date + 'T12:00:00');
+            installmentDate.setMonth(installmentDate.getMonth() + i);
+            
+            const newTransaction: Transaction = {
+                id: Date.now().toString() + i,
+                description: `${desc} (${i + 1}/${numInstallments})`,
+                amount: installmentValue,
+                type,
+                date: installmentDate.toISOString(),
+                category,
+                paymentMethod: method,
+                cardId: cardId,
+                nextInvoice: nextInvoice,
+                installments: { current: i + 1, total: numInstallments }
+            };
+            onAdd(newTransaction);
+        }
+    } else {
+        const newTransaction: Transaction = {
+            id: Date.now().toString(),
+            description: desc,
+            amount: totalAmount,
+            type,
+            date: new Date(date + 'T12:00:00').toISOString(),
+            category,
+            paymentMethod: method,
+            cardId: method === PaymentMethod.CREDIT ? cardId : undefined,
+            nextInvoice: method === PaymentMethod.CREDIT ? nextInvoice : undefined
+        };
+        onAdd(newTransaction);
+    }
+
     setShowModal(false);
     // Reset
     setDesc('');
     setAmount('');
     setType(TransactionType.EXPENSE);
+    setDate(new Date().toISOString().split('T')[0]);
+    setNextInvoice(false);
+    setInstallments('1');
   };
 
   const handleExport = () => {
@@ -124,6 +187,11 @@ export default function TransactionsView({ state, onAdd }: TransactionsViewProps
                         <span className="flex items-center gap-1 bg-slate-100 px-2 py-0.5 rounded text-xs font-medium">
                             <CardIcon size={12}/> {t.paymentMethod}
                         </span>
+                        {t.installments && (
+                            <span className="flex items-center gap-1 bg-blue-50 text-blue-600 px-2 py-0.5 rounded text-xs font-bold border border-blue-100">
+                                {t.installments.current}/{t.installments.total}
+                            </span>
+                        )}
                     </div>
                  </div>
               </div>
@@ -154,7 +222,7 @@ export default function TransactionsView({ state, onAdd }: TransactionsViewProps
             
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
-                 <div>
+                  <div>
                     <label className="text-xs text-slate-500 uppercase font-bold">Tipo</label>
                     <div className="flex mt-1 rounded-lg overflow-hidden border border-slate-200">
                         <button 
@@ -185,15 +253,26 @@ export default function TransactionsView({ state, onAdd }: TransactionsViewProps
                  </div>
               </div>
 
-              <div>
-                <label className="text-xs text-slate-500 uppercase font-bold">Descrição</label>
-                <input 
-                    type="text" required
-                    value={desc}
-                    onChange={e => setDesc(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-slate-800 mt-1 focus:ring-2 focus:ring-primary focus:outline-none"
-                    placeholder="Ex: Compras no mercado"
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                    <label className="text-xs text-slate-500 uppercase font-bold">Data</label>
+                    <input 
+                        type="date" required
+                        value={date}
+                        onChange={e => setDate(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-slate-800 mt-1 focus:ring-2 focus:ring-primary focus:outline-none"
+                    />
+                </div>
+                <div>
+                    <label className="text-xs text-slate-500 uppercase font-bold">Descrição</label>
+                    <input 
+                        type="text" required
+                        value={desc}
+                        onChange={e => setDesc(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-slate-800 mt-1 focus:ring-2 focus:ring-primary focus:outline-none"
+                        placeholder="Ex: Mercado"
+                    />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -227,25 +306,39 @@ export default function TransactionsView({ state, onAdd }: TransactionsViewProps
               </div>
 
               {method === PaymentMethod.CREDIT && (
-                  <div>
-                    <label className="text-xs text-slate-500 uppercase font-bold">Cartão</label>
-                    <select 
-                        required
-                        value={cardId}
-                        onChange={e => setCardId(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-slate-800 mt-1 focus:ring-2 focus:ring-primary focus:outline-none"
-                    >
-                        <option value="">Selecione o Cartão</option>
-                        {state.cards.map(c => (
-                            <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                    </select>
-                  </div>
-              )}
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="text-xs text-slate-500 uppercase font-bold">Cartão</label>
+                            <select 
+                                required
+                                value={cardId}
+                                onChange={e => setCardId(e.target.value)}
+                                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-slate-800 mt-1 focus:ring-2 focus:ring-primary focus:outline-none"
+                            >
+                                <option value="">Selecione o Cartão</option>
+                                {state.cards.map(c => (
+                                    <option key={c.id} value={c.id}>{c.name}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="text-xs text-slate-500 uppercase font-bold">Parcelas</label>
+                            <select 
+                                value={installments}
+                                onChange={e => setInstallments(e.target.value)}
+                                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-slate-800 mt-1 focus:ring-2 focus:ring-primary focus:outline-none"
+                            >
+                                {[1,2,3,4,5,6,7,8,9,10,12,18,24,36].map(n => (
+                                    <option key={n} value={n.toString()}>{n}x</option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
 
-              {method === PaymentMethod.CREDIT && (
-                  <div className="text-xs text-amber-600 bg-amber-50 p-3 rounded-lg border border-amber-100 font-medium">
-                      Atenção: Lançamentos no crédito aparecerão na aba Faturas e não descontarão do saldo atual até o pagamento da fatura.
+                    <div className="text-xs text-amber-600 bg-amber-50 p-3 rounded-lg border border-amber-100 font-medium">
+                        Atenção: Lançamentos no crédito aparecerão na aba Faturas e não descontarão do saldo atual até o pagamento da fatura.
+                    </div>
                   </div>
               )}
 

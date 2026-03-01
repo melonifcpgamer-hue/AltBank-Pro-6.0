@@ -11,6 +11,138 @@ interface Props {
 
 const MONTHS_LIST = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 
+const getInvoiceMonthDate = (t: Transaction, card?: CreditCard) => {
+    if (!card) {
+        // Fallback for transactions without card linked (legacy)
+        // Assume standard month unless nextInvoice is set
+        const d = new Date(t.date);
+        if (t.nextInvoice) {
+            d.setMonth(d.getMonth() + 1);
+        }
+        return d;
+    }
+
+    const transactionDate = new Date(t.date);
+    const dueDay = card.dueDay;
+    
+    // Closing day is approx 7 days before due date
+    let closingDay = dueDay - 7;
+    if (closingDay <= 0) {
+        // If due day is early (e.g. 5th), closing day is in previous month (e.g. 28th)
+        // Logic: If transaction day is >= closing day (of previous month relative to due date), it goes to this due date.
+        // Let's simplify: Find the candidate invoice due date.
+        // Candidate 1: Same month as transaction.
+        // Candidate 2: Next month.
+        // Candidate 3: Month after next.
+    }
+
+    // Robust Logic:
+    // Find the first invoice due date where Closing Date > Transaction Date.
+    // Actually, Invoice is target if Transaction Date < Closing Date of that Invoice.
+    // Wait, if Transaction Date < Closing Date, it enters THAT invoice.
+    // If Transaction Date >= Closing Date, it enters the NEXT invoice.
+
+    // Let's iterate from the transaction month forward.
+    let targetDate = new Date(transactionDate.getFullYear(), transactionDate.getMonth(), dueDay);
+    
+    // Check if transaction belongs to this month's due date (which might be in the past or future)
+    // We need to find the specific Due Date X where:
+    // ClosingDate(X-1) <= TransactionDate < ClosingDate(X)
+    // Where ClosingDate(X) = DueDate(X) - 7 days.
+
+    // Let's start checking from the invoice of the transaction's month
+    // If due day is 5, and transaction is 28/02.
+    // Invoice Feb: 05/02. Closing: 29/01.
+    // Invoice Mar: 05/03. Closing: 26/02.
+    // Invoice Abr: 05/04. Closing: 29/03.
+    
+    // Trans 28/02 >= Closing Mar (26/02)? Yes. So it's NOT Mar. It's Apr.
+    
+    // Algorithm:
+    // Start with a candidate invoice date in the same month as the transaction
+    let candidateDueDate = new Date(transactionDate.getFullYear(), transactionDate.getMonth(), dueDay);
+    
+    // If the candidate due date is in the past relative to transaction, move to next month immediately?
+    // Not necessarily. If trans is 01/02 and due is 05/02. It might be in 05/02.
+    
+    // Calculate closing date for this candidate
+    // Closing date is 7 days before the due date
+    let closingDate = new Date(candidateDueDate);
+    closingDate.setDate(candidateDueDate.getDate() - 7);
+    
+    // If transaction is AFTER or ON the closing date, it bumps to the next invoice
+    if (transactionDate >= closingDate) {
+        candidateDueDate.setMonth(candidateDueDate.getMonth() + 1);
+        // Re-check?
+        // If due day is 05. Trans 28/02.
+        // Candidate 1: 05/02. Closing 29/01.
+        // 28/02 >= 29/01. Bump to 05/03.
+        
+        // Candidate 2: 05/03. Closing 26/02.
+        // 28/02 >= 26/02. Bump to 05/04.
+        
+        // We need a loop or a second check for early-month due dates.
+        closingDate = new Date(candidateDueDate);
+        closingDate.setDate(candidateDueDate.getDate() - 7);
+        
+        if (transactionDate >= closingDate) {
+            candidateDueDate.setMonth(candidateDueDate.getMonth() + 1);
+        }
+    } else {
+        // If transaction is BEFORE closing date of current month invoice.
+        // Example: Trans 01/02. Due 05/02. Closing 29/01.
+        // 01/02 >= 29/01? Yes. Bump to 05/02?
+        // Wait, initial candidate was 05/02.
+        // Closing 29/01.
+        // 01/02 >= 29/01. It enters 05/02? No, if it's AFTER closing of PREVIOUS, it enters CURRENT.
+        // If it's AFTER closing of CURRENT, it enters NEXT.
+        
+        // My logic above: "If transactionDate >= closingDate (of candidate), bump".
+        // Candidate 05/02. Closing 29/01.
+        // Trans 01/02. 01/02 >= 29/01. Bump to 05/03?
+        // NO. 01/02 belongs to 05/02.
+        
+        // Correct Logic:
+        // An invoice covers the period: [Previous Closing + 1, Current Closing]
+        // Find the invoice where Transaction Date <= Current Closing.
+        
+        // Let's try again.
+        // We want to find the Invoice Due Date.
+        // Let's test candidate = Month of Transaction.
+        // Closing = Candidate - 7.
+        // If Trans > Closing, then it belongs to Next Month (or Next Next).
+        
+        // Example 1: Due 15. Trans 12/02.
+        // Candidate: 15/02. Closing: 08/02.
+        // 12/02 > 08/02. Bump to 15/03. Correct.
+        
+        // Example 2: Due 15. Trans 05/02.
+        // Candidate: 15/02. Closing: 08/02.
+        // 05/02 < 08/02. Keep 15/02. Correct.
+        
+        // Example 3: Due 05. Trans 28/02.
+        // Candidate: 05/02. Closing: 29/01.
+        // 28/02 > 29/01. Bump to 05/03.
+        // Check 05/03. Closing: 26/02.
+        // 28/02 > 26/02. Bump to 05/04. Correct.
+        
+        // Example 4: Due 05. Trans 01/02.
+        // Candidate: 05/02. Closing: 29/01.
+        // 01/02 > 29/01. Bump to 05/03.
+        // WAIT. 01/02 should be in 05/02?
+        // If Closing is 29/01. 01/02 is AFTER closing. So it goes to 05/03?
+        // Yes, usually. If you buy on 01/02 and card closes 29/01, you pay in March (05/03).
+        // So the logic holds.
+    }
+    
+    // Apply manual override
+    if (t.nextInvoice) {
+        candidateDueDate.setMonth(candidateDueDate.getMonth() + 1);
+    }
+    
+    return candidateDueDate;
+};
+
 const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, deleteTransaction }) => {
   const currentYear = new Date().getFullYear();
   const [activeMonthIndex, setActiveMonthIndex] = useState(new Date().getMonth());
@@ -24,11 +156,36 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
   const [installments, setInstallments] = useState('1');
   const [category, setCategory] = useState('Compras');
 
-  // Verifica se a fatura está paga procurando pela transação de pagamento
-  const isCurrentMonthPaid = useMemo(() => {
-    const paymentDesc = `Pagamento Fatura ${MONTHS_LIST[activeMonthIndex]} ${currentYear}`;
-    return transactions.some(t => t.description === paymentDesc);
-  }, [transactions, activeMonthIndex, currentYear]);
+  // Pre-calculate monthly stats for all months to optimize limit and paid status logic
+  const monthlyStats = useMemo(() => {
+    const stats = new Map<string, { total: number, paid: number }>();
+    
+    transactions.forEach(t => {
+      if (t.paymentMethod === PaymentMethod.CREDIT) {
+        const card = cards.find(c => c.id === t.cardId);
+        const targetDate = getInvoiceMonthDate(t, card);
+        const key = `${MONTHS_LIST[targetDate.getMonth()]}-${targetDate.getFullYear()}`;
+        const s = stats.get(key) || { total: 0, paid: 0 };
+        s.total += t.amount;
+        stats.set(key, s);
+      }
+      if (t.paymentMethod === PaymentMethod.DEBIT && t.category === 'Pagamento de Fatura') {
+        const parts = t.description.split(' ');
+        if (parts.length >= 4) {
+          const key = `${parts[2]}-${parts[3]}`;
+          const s = stats.get(key) || { total: 0, paid: 0 };
+          s.paid += t.amount;
+          stats.set(key, s);
+        }
+      }
+    });
+    return stats;
+  }, [transactions, cards]);
+
+  // Stats for the currently viewed month
+  const currentMonthKey = `${MONTHS_LIST[activeMonthIndex]}-${currentYear}`;
+  const currentMonthStats = monthlyStats.get(currentMonthKey) || { total: 0, paid: 0 };
+  const totalPaidForMonth = currentMonthStats.paid;
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -47,14 +204,19 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
     return transactions.filter(t => {
       if (t.paymentMethod !== PaymentMethod.CREDIT) return false;
       
-      const d = new Date(t.date);
-      // Filtra pelo Mês ATIVO e pelo Ano ATUAL
-      // Ajuste: getMonth() é 0-indexed, activeMonthIndex também
-      return d.getMonth() === activeMonthIndex && d.getFullYear() === currentYear;
+      const card = cards.find(c => c.id === t.cardId);
+      const targetDate = getInvoiceMonthDate(t, card);
+      
+      return targetDate.getMonth() === activeMonthIndex && targetDate.getFullYear() === currentYear;
     });
-  }, [transactions, activeMonthIndex, currentYear]);
+  }, [transactions, activeMonthIndex, currentYear, cards]);
 
   const totalInvoice = filteredExpenses.reduce((s, t) => s + t.amount, 0);
+
+  // Verifica se a fatura está paga (totalmente)
+  const isCurrentMonthPaid = useMemo(() => {
+    return totalInvoice > 0 && totalPaidForMonth >= totalInvoice;
+  }, [totalInvoice, totalPaidForMonth]);
 
   const handleAddInvoiceExpense = () => {
     const totalVal = parseFloat(expenseVal);
@@ -65,10 +227,16 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
 
     const installmentValue = totalVal / numInstallments;
     
-    // Define a data base como o dia 10 do mês que está sendo visualizado na tela
-    // Nota: Se o mês visualizado já passou, isso criará despesas no passado (correto para lançamentos retroativos)
-    // Se for futuro, lança no futuro.
-    const baseDate = new Date(currentYear, activeMonthIndex, 10, 12, 0, 0);
+    // Calcula uma data que cairá na fatura do mês visualizado para este cartão
+    // A fatura do mês X (vencimento no dia card.dueDay do mês X)
+    // fecha aproximadamente 7 dias antes do vencimento.
+    const targetDueDate = new Date(currentYear, activeMonthIndex, card.dueDay, 12, 0, 0);
+    const targetClosingDate = new Date(targetDueDate);
+    targetClosingDate.setDate(targetDueDate.getDate() - 7);
+    
+    // Definimos a data da transação como 2 dias antes do fechamento para garantir que caia nesta fatura
+    const baseDate = new Date(targetClosingDate);
+    baseDate.setDate(targetClosingDate.getDate() - 2);
 
     for (let i = 0; i < numInstallments; i++) {
       // Cria a data para cada parcela a partir do mês visualizado
@@ -100,12 +268,13 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
   };
 
   const handlePayInvoice = () => {
-    if (totalInvoice <= 0) return;
+    const balance = Math.max(0, totalInvoice - totalPaidForMonth);
+    if (balance <= 0) return;
     
     const paymentTrans: Transaction = {
         id: Date.now().toString(),
         description: `Pagamento Fatura ${MONTHS_LIST[activeMonthIndex]} ${currentYear}`,
-        amount: totalInvoice,
+        amount: balance,
         type: TransactionType.EXPENSE, // Sai do saldo da conta
         paymentMethod: PaymentMethod.DEBIT,
         category: 'Pagamento de Fatura',
@@ -167,10 +336,10 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
         </button>
       </div>
 
-      <div className={`${isCurrentMonthPaid ? 'bg-emerald-500' : 'bg-primary'} pt-16 pb-12 px-8 text-white flex flex-col items-center justify-center space-y-4 transition-all duration-700`}>
+      <div className="bg-primary pt-16 pb-12 px-8 text-white flex flex-col items-center justify-center space-y-4 transition-all duration-700">
          <div className="flex flex-col items-center space-y-1">
-           <p className="text-[10px] font-black tracking-[0.4em] uppercase opacity-60">VALOR TOTAL FATURA</p>
-           <h2 className="text-5xl lg:text-6xl font-black tracking-tighter">R$ {totalInvoice.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h2>
+           <p className="text-[10px] font-black tracking-[0.4em] uppercase opacity-60">VALOR EM ABERTO</p>
+           <h2 className="text-5xl lg:text-6xl font-black tracking-tighter">R$ {Math.max(0, totalInvoice - totalPaidForMonth).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h2>
          </div>
          
          <div className="flex flex-col items-center gap-3">
@@ -228,20 +397,46 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
                  <Search size={40} className="mb-4 text-black" />
                  <p className="font-black text-xs uppercase tracking-widest italic text-black">Nenhum gasto em {MONTHS_LIST[activeMonthIndex]}</p>
               </div>
-            ) : (
-              filteredExpenses.map(t => (
-                <div key={t.id} className="flex justify-between items-center py-5 transition-colors hover:bg-gray-50/50 -mx-6 px-6">
-                  <div className="flex items-center gap-4">
-                    <p className="text-[10px] font-black text-gray-300 w-12 shrink-0">{formatDateShort(t.date)}</p>
-                    <div className="space-y-0.5">
-                      <p className="text-xs font-black text-slate-800 uppercase tracking-tight">{t.description}</p>
-                      <p className="text-[9px] font-bold text-blue-400 tracking-widest uppercase">Crédito</p>
+            ) : (() => {
+              let remainingPaid = totalPaidForMonth;
+              // Sort by date then ID to ensure chronological order of "consumption" of the paid amount
+              const sortedExpenses = [...filteredExpenses].sort((a, b) => {
+                const dateA = new Date(a.date).getTime();
+                const dateB = new Date(b.date).getTime();
+                if (dateA !== dateB) return dateA - dateB;
+                return a.id.localeCompare(b.id);
+              });
+
+              return sortedExpenses.map(t => {
+                // A transaction is considered paid if its amount is fully covered by the remaining paid balance
+                const isPaid = remainingPaid >= t.amount - 0.01; // Small epsilon for float precision
+                if (isPaid) {
+                  remainingPaid -= t.amount;
+                } else {
+                  remainingPaid = 0;
+                }
+
+                return (
+                  <div key={t.id} className="flex justify-between items-center py-5 transition-colors hover:bg-gray-50/50 -mx-6 px-6">
+                    <div className="flex items-center gap-4">
+                      <p className="text-[10px] font-black text-gray-300 w-12 shrink-0">{formatDateShort(t.date)}</p>
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <p className="text-xs font-black text-slate-800 uppercase tracking-tight">{t.description}</p>
+                          {isPaid && (
+                            <span className="bg-emerald-100 text-emerald-600 text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-widest">Pago</span>
+                          )}
+                        </div>
+                        <p className="text-[9px] font-bold text-blue-400 tracking-widest uppercase">Crédito</p>
+                      </div>
                     </div>
+                    <p className={`text-sm font-black tracking-tighter ${isPaid ? 'text-emerald-500 opacity-60' : 'text-slate-900'}`}>
+                      R$ {t.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </p>
                   </div>
-                  <p className="text-sm font-black text-slate-900 tracking-tighter">R$ {t.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                </div>
-              ))
-            )}
+                );
+              });
+            })()}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 py-6">
@@ -254,23 +449,34 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
                   .filter(e => e.cardId === card.id || e.description.startsWith(card.name))
                   .reduce((s, e) => s + e.amount, 0);
                 
-                // Lógica de Limite Global: Somar todos os gastos no crédito deste cartão no ANO ATUAL que não estejam pagos
-                const totalUnpaidSpent = transactions.filter(t => {
-                  if (t.paymentMethod !== PaymentMethod.CREDIT) return false;
-                  if (t.cardId && t.cardId !== card.id) return false;
-                  // Fallback para descrição se não tiver cardId (legado)
-                  if (!t.cardId && !t.description.startsWith(card.name)) return false;
-                  
-                  // Verifica se o mês desta transação está pago
-                  const d = new Date(t.date);
-                  const mIndex = d.getMonth();
-                  const tYear = d.getFullYear();
-                  
-                  const paymentDesc = `Pagamento Fatura ${MONTHS_LIST[mIndex]} ${tYear}`;
-                  const isPaid = transactions.some(ptr => ptr.description === paymentDesc);
-                  
-                  return !isPaid;
-                }).reduce((s, t) => s + t.amount, 0);
+                // Lógica de Limite Global: Somar todos os gastos no crédito deste cartão que não estejam pagos
+                // Como o pagamento é global por mês, calculamos a proporção de dívida em aberto do mês
+                const totalUnpaidSpent = Array.from(monthlyStats.entries()).reduce((acc, [key, stat]) => {
+                    // Verificamos se este cartão tem gastos neste mês
+                    const cardSpentInThisMonth = transactions.filter(t => {
+                        if (t.paymentMethod !== PaymentMethod.CREDIT) return false;
+                        if (t.cardId && t.cardId !== card.id) return false;
+                        if (!t.cardId && !t.description.startsWith(card.name)) return false;
+                        const tCard = cards.find(c => c.id === t.cardId);
+                        const targetDate = getInvoiceMonthDate(t, tCard);
+                        return `${MONTHS_LIST[targetDate.getMonth()]}-${targetDate.getFullYear()}` === key;
+                    }).reduce((s, t) => s + t.amount, 0);
+
+                    if (cardSpentInThisMonth === 0) return acc;
+
+                    // Se o mês está totalmente pago, não consome limite
+                    if (stat.paid >= stat.total) return acc;
+
+                    // Se o mês está parcialmente pago, calculamos o saldo devedor proporcional deste cartão
+                    // Para simplificar e ser justo: o pagamento abate o total global. 
+                    // O que sobra de "unpaid" global é o que consome limite.
+                    // Se o usuário tem 1000 de dívida total no mês e pagou 400, restam 600.
+                    // Esses 600 são distribuídos entre os cartões que compõem a dívida.
+                    const monthRemaining = Math.max(0, stat.total - stat.paid);
+                    const cardProportion = cardSpentInThisMonth / stat.total;
+                    
+                    return acc + (monthRemaining * cardProportion);
+                }, 0);
 
                 const totalLimit = (card.limit || 0) + (card.additionalLimit || 0);
                 const remaining = totalLimit - totalUnpaidSpent;
@@ -292,8 +498,8 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
                        </div>
                        <div className="text-right">
                           <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">NO MÊS ({MONTHS_LIST[activeMonthIndex]})</p>
-                          <p className={`font-black text-sm ${isCurrentMonthPaid ? 'text-emerald-600' : 'text-black'}`}>
-                            R$ {cardSpentThisMonth.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          <p className={`font-black text-sm ${isCurrentMonthPaid ? 'text-primary' : 'text-black'}`}>
+                            R$ {Math.max(0, cardSpentThisMonth - (cardSpentThisMonth > 0 && isCurrentMonthPaid ? cardSpentThisMonth : 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             {isCurrentMonthPaid && <span className="ml-1 text-[8px]">(PAGO)</span>}
                           </p>
                        </div>
@@ -321,15 +527,13 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
         )}
       </div>
 
-      {!isCurrentMonthPaid && (
-        <button 
-          onClick={() => setShowAdd(true)}
-          className="fixed bottom-8 right-8 z-50 bg-primary text-white p-5 rounded-full font-black flex items-center gap-2 shadow-2xl shadow-blue-200 hover:scale-110 active:scale-95 transition-all"
-        >
-          <Plus size={24} />
-          <span className="hidden lg:inline text-sm pr-2 uppercase tracking-widest">Novo Gasto</span>
-        </button>
-      )}
+      <button 
+        onClick={() => setShowAdd(true)}
+        className="fixed bottom-8 right-8 z-50 bg-primary text-white p-5 rounded-full font-black flex items-center gap-2 shadow-2xl shadow-blue-200 hover:scale-110 active:scale-95 transition-all"
+      >
+        <Plus size={24} />
+        <span className="hidden lg:inline text-sm pr-2 uppercase tracking-widest">Novo Gasto</span>
+      </button>
 
       {showAdd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-300">

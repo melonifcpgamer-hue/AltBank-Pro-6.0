@@ -26,6 +26,7 @@ import CardsView from './views/Cards';
 import LoansView from './views/Loans';
 import PiggyBankView from './views/PiggyBank';
 import ProfileView from './views/Profile';
+import SettingsView from './views/Settings';
 import CashBookView from './views/CashBook';
 import SalaryView from './views/Salary';
 import InvoicesView from './views/Invoices';
@@ -199,6 +200,14 @@ export default function App() {
   };
 
   // State Updaters
+  useEffect(() => {
+    if (state?.user?.theme) {
+      document.documentElement.setAttribute('data-theme', state.user.theme);
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+  }, [state?.user?.theme]);
+
   const addTransaction = (t: Transaction) => {
     setState(prev => prev ? ({
       ...prev,
@@ -399,7 +408,28 @@ export default function App() {
   };
 
   const deleteCard = (id: string) => {
-    setState(prev => prev ? ({ ...prev, cards: prev.cards.filter(c => c.id !== id) }) : null);
+    setState(prev => {
+        if (!prev) return null;
+        const cardToDelete = prev.cards.find(c => c.id === id);
+        const cardName = cardToDelete ? cardToDelete.name : '';
+
+        return {
+            ...prev,
+            cards: prev.cards.filter(c => c.id !== id),
+            transactions: prev.transactions.filter(t => {
+                // Remove if explicitly linked
+                if (t.cardId === id) return false;
+                
+                // Remove if legacy link (Credit + Description starts with Card Name)
+                // Only if cardId is missing to avoid false positives
+                if (t.paymentMethod === PaymentMethod.CREDIT && !t.cardId && cardName && t.description.startsWith(cardName)) {
+                    return false;
+                }
+                
+                return true;
+            })
+        };
+    });
   };
 
   if (!state && !showWelcome) {
@@ -461,6 +491,7 @@ export default function App() {
           <NavItem id="loans" icon={TrendingUp} label="Empréstimos" />
           <NavItem id="piggy" icon={PiggyBank} label="Meu Cofrinho" />
           <NavItem id="profile" icon={UserCog} label="Meu Perfil" />
+          <NavItem id="settings" icon={UserCog} label="Configurações" />
         </nav>
 
         <div className="p-4 border-t border-slate-200 bg-slate-50/50 shrink-0">
@@ -510,6 +541,7 @@ export default function App() {
             />}
           {currentView === 'piggy' && <PiggyBankView state={state} onUpdate={updatePiggyBank} />}
           {currentView === 'profile' && state.user && <ProfileView user={state.user} onUpdate={updateProfile} onReset={handleLogout} />}
+          {currentView === 'settings' && state.user && <SettingsView user={state.user} onUpdate={updateProfile} />}
         </div>
       </main>
     </div>
