@@ -301,21 +301,21 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
   };
 
   return (
-    <div className="space-y-0 -mt-8 -mx-4 lg:-mx-6 min-h-screen bg-white">
-      <div className="bg-white border-b border-gray-100 flex items-center justify-between p-5 sticky top-0 z-20">
+    <div className="space-y-0 -mt-8 -mx-4 lg:-mx-6 min-h-screen bg-background">
+      <div className="bg-surface border-b border-slate-200 flex items-center justify-between p-5 sticky top-0 z-20">
          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-50 text-primary rounded-xl flex items-center justify-center">
+            <div className="w-10 h-10 bg-primary/10 text-primary rounded-xl flex items-center justify-center">
               <FileText size={20} />
             </div>
             <div>
-              <h1 className="font-black text-lg uppercase tracking-tighter text-slate-800">Fatura</h1>
-              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Controle de Crédito</p>
+              <h1 className="font-black text-lg uppercase tracking-tighter text-dark">Fatura</h1>
+              <p className="text-[9px] font-bold text-secondary uppercase tracking-widest">Controle de Crédito</p>
             </div>
          </div>
       </div>
 
-      <div className="relative border-b border-gray-100 bg-white sticky top-[73px] z-10 flex items-center px-4">
-        <button onClick={() => changeMonth(-1)} className="p-2 text-gray-400 hover:text-primary shrink-0">
+      <div className="relative border-b border-slate-200 bg-surface sticky top-[73px] z-10 flex items-center px-4">
+        <button onClick={() => changeMonth(-1)} className="p-2 text-secondary hover:text-primary shrink-0">
           <ChevronLeft size={20} />
         </button>
         
@@ -324,21 +324,21 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
             <button 
               key={m}
               onClick={() => setActiveMonthIndex(idx)}
-              className={`px-6 py-2 rounded-full font-black text-[11px] whitespace-nowrap transition-all uppercase tracking-widest ${activeMonthIndex === idx ? 'bg-primary text-white shadow-lg' : 'text-gray-400 hover:text-primary'}`}
+              className={`px-6 py-2 rounded-full font-black text-[11px] whitespace-nowrap transition-all uppercase tracking-widest ${activeMonthIndex === idx ? 'bg-[#0ea5e9] text-white shadow-lg' : 'text-secondary hover:text-[#0ea5e9]'}`}
             >
               {m}
             </button>
           ))}
         </div>
 
-        <button onClick={() => changeMonth(1)} className="p-2 text-gray-400 hover:text-primary shrink-0">
+        <button onClick={() => changeMonth(1)} className="p-2 text-secondary hover:text-primary shrink-0">
           <ChevronRight size={20} />
         </button>
       </div>
 
-      <div className="bg-primary pt-16 pb-12 px-8 text-white flex flex-col items-center justify-center space-y-4 transition-all duration-700">
+      <div className="bg-[#0ea5e9] pt-16 pb-12 px-8 text-white flex flex-col items-center justify-center space-y-4 transition-all duration-700">
          <div className="flex flex-col items-center space-y-1">
-           <p className="text-[10px] font-black tracking-[0.4em] uppercase opacity-60">VALOR EM ABERTO</p>
+           <p className="text-white/60 text-[10px] font-black tracking-[0.4em] uppercase">VALOR EM ABERTO</p>
            <h2 className="text-5xl lg:text-6xl font-black tracking-tighter">R$ {Math.max(0, totalInvoice - totalPaidForMonth).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h2>
          </div>
          
@@ -372,30 +372,30 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
          </div>
       </div>
 
-      <div className="p-6 flex justify-center bg-white border-b border-gray-50">
-         <div className="bg-gray-100 p-1.5 rounded-full flex w-full max-sm shadow-inner">
+      <div className="p-6 flex justify-center bg-surface border-b border-border">
+         <div className="bg-background p-1.5 rounded-full flex w-full max-sm shadow-inner border border-border">
             <button 
               onClick={() => setActiveTab('CARTÕES')}
-              className={`flex-1 py-2.5 rounded-full font-black text-[10px] uppercase transition-all tracking-widest ${activeTab === 'CARTÕES' ? 'bg-primary text-white shadow-lg' : 'text-gray-400'}`}
+              className={`flex-1 py-2.5 rounded-full font-black text-[10px] uppercase transition-all tracking-widest ${activeTab === 'CARTÕES' ? 'bg-[#0ea5e9] text-white shadow-lg' : 'text-secondary'}`}
             >
               Por Cartão
             </button>
             <button 
               onClick={() => setActiveTab('LANÇAMENTOS')}
-              className={`flex-1 py-2.5 rounded-full font-black text-[10px] uppercase transition-all tracking-widest ${activeTab === 'LANÇAMENTOS' ? 'bg-primary text-white shadow-lg' : 'text-gray-400'}`}
+              className={`flex-1 py-2.5 rounded-full font-black text-[10px] uppercase transition-all tracking-widest ${activeTab === 'LANÇAMENTOS' ? 'bg-[#0ea5e9] text-white shadow-lg' : 'text-secondary'}`}
             >
               Lançamentos
             </button>
          </div>
       </div>
 
-      <div className="bg-white px-6 pb-40">
+      <div className="bg-surface px-6 pb-40">
         {activeTab === 'LANÇAMENTOS' ? (
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-slate-100">
             {filteredExpenses.length === 0 ? (
               <div className="py-24 text-center opacity-30 flex flex-col items-center">
-                 <Search size={40} className="mb-4 text-black" />
-                 <p className="font-black text-xs uppercase tracking-widest italic text-black">Nenhum gasto em {MONTHS_LIST[activeMonthIndex]}</p>
+                 <Search size={40} className="mb-4 text-dark" />
+                 <p className="font-black text-xs uppercase tracking-widest italic text-dark">Nenhum gasto em {MONTHS_LIST[activeMonthIndex]}</p>
               </div>
             ) : (() => {
               let remainingPaid = totalPaidForMonth;
@@ -417,20 +417,20 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
                 }
 
                 return (
-                  <div key={t.id} className="flex justify-between items-center py-5 transition-colors hover:bg-gray-50/50 -mx-6 px-6">
+                  <div key={t.id} className="flex justify-between items-center py-5 transition-colors hover:bg-background/50 -mx-6 px-6">
                     <div className="flex items-center gap-4">
-                      <p className="text-[10px] font-black text-gray-300 w-12 shrink-0">{formatDateShort(t.date)}</p>
+                      <p className="text-[10px] font-black text-secondary opacity-40 w-12 shrink-0">{formatDateShort(t.date)}</p>
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <p className="text-xs font-black text-slate-800 uppercase tracking-tight">{t.description}</p>
+                          <p className="text-xs font-black text-dark uppercase tracking-tight">{t.description}</p>
                           {isPaid && (
-                            <span className="bg-emerald-100 text-emerald-600 text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-widest">Pago</span>
+                            <span className="bg-success/10 text-success text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-widest">Pago</span>
                           )}
                         </div>
-                        <p className="text-[9px] font-bold text-blue-400 tracking-widest uppercase">Crédito</p>
+                        <p className="text-[9px] font-bold text-primary tracking-widest uppercase">Crédito</p>
                       </div>
                     </div>
-                    <p className={`text-sm font-black tracking-tighter ${isPaid ? 'text-emerald-500 opacity-60' : 'text-slate-900'}`}>
+                    <p className={`text-sm font-black tracking-tighter ${isPaid ? 'text-success opacity-60' : 'text-dark'}`}>
                       R$ {t.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </p>
                   </div>
@@ -441,7 +441,7 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
         ) : (
           <div className="grid grid-cols-1 gap-4 py-6">
             {cards.length === 0 ? (
-              <p className="text-center py-10 font-bold text-gray-400 uppercase text-[10px]">Sem cartões cadastrados.</p>
+              <p className="text-center py-10 font-bold text-secondary uppercase text-[10px]">Sem cartões cadastrados.</p>
             ) : (
               cards.map(card => {
                 // Gasto apenas neste mês selecionado para exibição informativa
@@ -485,20 +485,20 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
                 const availablePercentage = totalLimit > 0 ? Math.max(0, Math.min(100, (remaining / totalLimit) * 100)) : 0;
 
                 return (
-                  <div key={card.id} className="p-6 bg-gray-50 rounded-[2rem] border border-gray-100 flex flex-col gap-5">
+                  <div key={card.id} className="p-6 bg-background rounded-[2rem] border border-slate-100 flex flex-col gap-5">
                     <div className="flex justify-between items-center">
                        <div className="flex items-center gap-3">
                           <div className={`w-10 h-10 ${card.color} rounded-xl flex items-center justify-center text-white shadow-lg`}>
                              <CardIcon size={18} />
                           </div>
                           <div>
-                            <p className="font-black text-xs uppercase tracking-tight text-black">{card.name}</p>
-                            <p className="text-[9px] font-bold text-gray-400">Limite R$ {totalLimit.toLocaleString('pt-BR')}</p>
+                            <p className="font-black text-xs uppercase tracking-tight text-dark">{card.name}</p>
+                            <p className="text-[9px] font-bold text-secondary">Limite R$ {totalLimit.toLocaleString('pt-BR')}</p>
                           </div>
                        </div>
                        <div className="text-right">
-                          <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">NO MÊS ({MONTHS_LIST[activeMonthIndex]})</p>
-                          <p className={`font-black text-sm ${isCurrentMonthPaid ? 'text-primary' : 'text-black'}`}>
+                          <p className="text-[9px] font-bold text-secondary uppercase tracking-widest">NO MÊS ({MONTHS_LIST[activeMonthIndex]})</p>
+                          <p className={`font-black text-sm ${isCurrentMonthPaid ? 'text-primary' : 'text-dark'}`}>
                             R$ {Math.max(0, cardSpentThisMonth - (cardSpentThisMonth > 0 && isCurrentMonthPaid ? cardSpentThisMonth : 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             {isCurrentMonthPaid && <span className="ml-1 text-[8px]">(PAGO)</span>}
                           </p>
@@ -507,14 +507,14 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
 
                     <div className="space-y-2">
                        <div className="flex justify-between text-[9px] font-black uppercase tracking-widest">
-                          <span className={`${availablePercentage < 20 ? 'text-red-500' : 'text-emerald-600'}`}>
+                          <span className={`${availablePercentage < 20 ? 'text-danger' : 'text-success'}`}>
                              LIMITE LIVRE: R$ {Math.max(0, remaining).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </span>
-                          <span className="text-gray-400">{Math.round(availablePercentage)}% DISPONÍVEL</span>
+                          <span className="text-secondary">{Math.round(availablePercentage)}% DISPONÍVEL</span>
                        </div>
-                       <div className="h-2 bg-gray-200 rounded-full overflow-hidden shadow-inner">
+                       <div className="h-2 bg-slate-200 rounded-full overflow-hidden shadow-inner">
                           <div 
-                            className={`h-full transition-all duration-1000 ${availablePercentage < 20 ? 'bg-red-500' : 'bg-emerald-500'}`} 
+                            className={`h-full transition-all duration-1000 ${availablePercentage < 20 ? 'bg-danger' : 'bg-success'}`} 
                             style={{ width: `${availablePercentage}%` }}
                           />
                        </div>
@@ -529,7 +529,7 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
 
       <button 
         onClick={() => setShowAdd(true)}
-        className="fixed bottom-8 right-8 z-50 bg-primary text-white p-5 rounded-full font-black flex items-center gap-2 shadow-2xl shadow-blue-200 hover:scale-110 active:scale-95 transition-all"
+        className="fixed bottom-8 right-8 z-50 bg-[#0ea5e9] text-white p-5 rounded-full font-black flex items-center gap-2 shadow-2xl hover:scale-110 active:scale-95 transition-all"
       >
         <Plus size={24} />
         <span className="hidden lg:inline text-sm pr-2 uppercase tracking-widest">Novo Gasto</span>
@@ -537,51 +537,51 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
 
       {showAdd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-300">
-           <div className="bg-white p-8 lg:p-10 rounded-[2.5rem] shadow-2xl border border-gray-100 w-full max-w-lg relative">
-              <h3 className="text-2xl font-black mb-8 flex items-center gap-3 uppercase tracking-tighter text-black">
+           <div className="bg-surface p-8 lg:p-10 rounded-[2.5rem] shadow-2xl border border-slate-200 w-full max-w-lg relative">
+              <h3 className="text-2xl font-black mb-8 flex items-center gap-3 uppercase tracking-tighter text-dark">
                 <Landmark className="text-primary" /> LANÇAR COMPRA
               </h3>
               
               <div className="space-y-6">
                  <div>
-                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-2">CARTÃO</label>
+                    <label className="text-[10px] font-black text-secondary uppercase tracking-widest block mb-2">CARTÃO</label>
                     <select 
                       value={selectedCardId}
                       onChange={e => setSelectedCardId(e.target.value)}
-                      className="w-full bg-gray-50 border-none p-4 rounded-xl font-black outline-none text-sm focus:ring-2 focus:ring-blue-100 text-black"
+                      className="w-full bg-background border-none p-4 rounded-xl font-black outline-none text-sm focus:ring-2 focus:ring-primary/20 text-dark"
                     >
                       <option value="">ESCOLHA UM CARTÃO</option>
                       {cards.map(c => <option key={c.id} value={c.id}>{c.name.toUpperCase()}</option>)}
                     </select>
                  </div>
                  <div>
-                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-2">DESCRIÇÃO</label>
+                    <label className="text-[10px] font-black text-secondary uppercase tracking-widest block mb-2">DESCRIÇÃO</label>
                     <input 
                       value={expenseDesc}
                       onChange={e => setExpenseDesc(e.target.value)}
                       placeholder="Uber, Amazon, etc..."
-                      className="w-full bg-gray-50 border-none p-4 rounded-xl font-bold outline-none text-sm focus:ring-2 focus:ring-blue-100 text-black"
+                      className="w-full bg-background border-none p-4 rounded-xl font-bold outline-none text-sm focus:ring-2 focus:ring-primary/20 text-dark"
                     />
                  </div>
                  <div className="grid grid-cols-2 gap-4">
                     <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-2">VALOR TOTAL (R$)</label>
+                        <label className="text-[10px] font-black text-secondary uppercase tracking-widest block mb-2">VALOR TOTAL (R$)</label>
                         <input 
                           type="number"
                           value={expenseVal}
                           onChange={e => setExpenseVal(e.target.value)}
                           placeholder="0.00"
-                          className="w-full bg-gray-50 border-none p-5 rounded-xl font-black text-xl outline-none focus:ring-2 focus:ring-blue-100 text-black"
+                          className="w-full bg-background border-none p-5 rounded-xl font-black text-xl outline-none focus:ring-2 focus:ring-primary/20 text-dark"
                         />
                     </div>
                     <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-2 flex items-center gap-1">
+                        <label className="text-[10px] font-black text-secondary uppercase tracking-widest block mb-2 flex items-center gap-1">
                           <ListOrdered size={12} /> PARCELAS
                         </label>
                         <select 
                           value={installments}
                           onChange={e => setInstallments(e.target.value)}
-                          className="w-full bg-gray-50 border-none p-5 rounded-xl font-black text-xl outline-none focus:ring-2 focus:ring-blue-100 text-black"
+                          className="w-full bg-background border-none p-5 rounded-xl font-black text-xl outline-none focus:ring-2 focus:ring-primary/20 text-dark"
                         >
                           {[1,2,3,4,5,6,7,8,9,10,12,18,24,36].map(n => (
                             <option key={n} value={n}>{n}x</option>
@@ -591,13 +591,13 @@ const InvoicesView: React.FC<Props> = ({ cards, transactions, addTransaction, de
                  </div>
                  <button 
                    onClick={handleAddInvoiceExpense}
-                   className="w-full py-5 bg-primary text-white rounded-2xl font-black text-lg hover:bg-sky-600 transition-all shadow-xl shadow-blue-100"
+                   className="w-full py-5 bg-[#0ea5e9] text-white rounded-2xl font-black text-lg hover:opacity-90 transition-all shadow-xl"
                  >
                    CONFIRMAR COMPRA
                  </button>
               </div>
 
-              <button onClick={() => setShowAdd(false)} className="absolute top-8 right-8 text-gray-300 hover:text-primary transition-colors">
+              <button onClick={() => setShowAdd(false)} className="absolute top-8 right-8 text-secondary hover:text-primary transition-colors">
                 <X size={24} />
               </button>
            </div>

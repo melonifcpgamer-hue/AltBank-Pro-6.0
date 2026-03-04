@@ -69,24 +69,24 @@ const SalaryView: React.FC<Props> = ({ user, transactions, addTransaction }) => 
   return (
     <div className="space-y-4 lg:space-y-6 pb-20">
       <div>
-        <h2 className="text-3xl lg:text-4xl font-black italic text-slate-800">Controle de Salário</h2>
-        <p className="text-slate-500 font-bold text-[10px] lg:text-xs uppercase tracking-widest mt-1">REGISTRO E MONITORAMENTO DE RENDA.</p>
+        <h2 className="text-3xl lg:text-4xl font-black italic text-dark">Controle de Salário</h2>
+        <p className="text-secondary font-bold text-[10px] lg:text-xs uppercase tracking-widest mt-1">REGISTRO E MONITORAMENTO DE RENDA.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
         {/* Input Card */}
         <div className="lg:col-span-2 bg-surface p-6 lg:p-10 rounded-[2.5rem] shadow-xl border border-slate-200 flex flex-col items-center justify-center relative overflow-hidden">
-           <div className="absolute top-0 left-0 w-full h-2 bg-emerald-500"></div>
+           <div className="absolute top-0 left-0 w-full h-2 bg-success"></div>
            
-           <div className="bg-emerald-100 text-emerald-600 p-4 rounded-2xl mb-4 shadow-sm">
+           <div className="bg-success/10 text-success p-4 rounded-2xl mb-4 shadow-sm">
              <Wallet size={32} />
            </div>
-           <h3 className="text-xl font-black mb-1 uppercase tracking-tighter text-slate-800">RECEBER SALÁRIO</h3>
-           <p className="text-slate-400 font-bold text-[8px] tracking-[0.3em] uppercase mb-8">ADICIONAR AO SALDO</p>
+           <h3 className="text-xl font-black mb-1 uppercase tracking-tighter text-dark">RECEBER SALÁRIO</h3>
+           <p className="text-secondary opacity-60 font-bold text-[8px] tracking-[0.3em] uppercase mb-8">ADICIONAR AO SALDO</p>
 
            <div className="w-full max-w-xs space-y-6">
              <div>
-               <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block text-center mb-2">VALOR LÍQUIDO (R$)</label>
+               <label className="text-[9px] font-black text-secondary opacity-60 uppercase tracking-widest block text-center mb-2">VALOR LÍQUIDO (R$)</label>
                <input 
                  type="number"
                  min="0"
@@ -97,28 +97,28 @@ const SalaryView: React.FC<Props> = ({ user, transactions, addTransaction }) => 
                    setVal(v);
                  }}
                  placeholder="0.00"
-                 className="w-full text-center text-5xl lg:text-6xl font-black bg-transparent border-none outline-none placeholder:text-slate-200 text-slate-800 focus:ring-0"
+                 className="w-full text-center text-5xl lg:text-6xl font-black bg-transparent border-none outline-none placeholder:text-secondary/20 text-dark focus:ring-0"
                  autoFocus
                />
              </div>
             
              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100">
-                    <label className="text-[7px] font-black text-slate-400 uppercase tracking-widest block mb-1 pl-1">DATA</label>
+                <div className="bg-background rounded-2xl p-3 border border-slate-100">
+                    <label className="text-[7px] font-black text-secondary opacity-60 uppercase tracking-widest block mb-1 pl-1">DATA</label>
                     <input 
                     type="date"
                     value={date}
                     onChange={e => setDate(e.target.value)}
-                    className="w-full bg-transparent border-none font-bold text-slate-600 outline-none text-xs p-0 focus:ring-0"
+                    className="w-full bg-transparent border-none font-bold text-secondary outline-none text-xs p-0 focus:ring-0"
                     />
                 </div>
-                <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100">
-                    <label className="text-[7px] font-black text-slate-400 uppercase tracking-widest block mb-1 pl-1">DESCRIÇÃO</label>
+                <div className="bg-background rounded-2xl p-3 border border-slate-100">
+                    <label className="text-[7px] font-black text-secondary opacity-60 uppercase tracking-widest block mb-1 pl-1">DESCRIÇÃO</label>
                     <input 
                     type="text"
                     value={desc}
                     onChange={e => setDesc(e.target.value)}
-                    className="w-full bg-transparent border-none font-bold text-slate-600 outline-none text-xs p-0 focus:ring-0"
+                    className="w-full bg-transparent border-none font-bold text-secondary outline-none text-xs p-0 focus:ring-0"
                     />
                 </div>
              </div>
@@ -126,7 +126,7 @@ const SalaryView: React.FC<Props> = ({ user, transactions, addTransaction }) => 
              <button 
                 onClick={handleConfirm}
                 disabled={!val}
-                className="w-full bg-emerald-500 text-white py-4 px-6 rounded-2xl font-black flex items-center justify-center gap-2 hover:bg-emerald-600 active:scale-95 transition-all shadow-xl shadow-emerald-200 text-sm uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-success text-white py-4 px-6 rounded-2xl font-black flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-all shadow-xl text-sm uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
              >
                 <Check size={18} /> CONFIRMAR DEPÓSITO
              </button>
@@ -136,14 +136,14 @@ const SalaryView: React.FC<Props> = ({ user, transactions, addTransaction }) => 
         {/* Sidebar / Stats */}
         <div className="space-y-4 lg:space-y-6">
           {/* Progress Card */}
-          <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white relative overflow-hidden shadow-2xl min-h-[220px] flex flex-col justify-center group">
+          <div className="bg-dark rounded-[2.5rem] p-8 text-background relative overflow-hidden shadow-2xl min-h-[220px] flex flex-col justify-center group">
              {/* Decorative Background */}
-             <div className="absolute -right-10 -top-10 text-slate-800 opacity-20 group-hover:scale-110 transition-transform duration-700">
+             <div className="absolute -right-10 -top-10 text-background opacity-10 group-hover:scale-110 transition-transform duration-700">
                 <TrendingUp size={150} />
              </div>
 
              <div className="relative z-10 text-center md:text-left">
-                <p className="text-emerald-400 font-black text-[9px] tracking-[0.3em] uppercase mb-4">RECEBIDO ESTE MÊS</p>
+                <p className="text-success font-black text-[9px] tracking-[0.3em] uppercase mb-4">RECEBIDO ESTE MÊS</p>
                 <h4 className="text-4xl lg:text-5xl font-black tracking-tight">R$ {currentMonthIncome.toLocaleString('pt-BR')}</h4>
              </div>
              
@@ -151,25 +151,25 @@ const SalaryView: React.FC<Props> = ({ user, transactions, addTransaction }) => 
 
           {/* History List */}
           <div className="bg-surface p-6 rounded-[2rem] shadow-sm border border-slate-200">
-            <h4 className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
+            <h4 className="text-[9px] font-black text-secondary opacity-60 uppercase tracking-widest mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
               <History size={12} /> ÚLTIMOS LANÇAMENTOS
             </h4>
             {salaryTransactions.length === 0 ? (
-              <div className="py-8 text-center text-slate-300 font-bold text-[10px] italic uppercase">Nenhum salário registrado.</div>
+              <div className="py-8 text-center text-secondary opacity-30 font-bold text-[10px] italic uppercase">Nenhum salário registrado.</div>
             ) : (
               <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
                 {salaryTransactions.slice(0, 10).map(s => (
-                  <div key={s.id} className="flex justify-between items-center p-3 bg-slate-50 hover:bg-slate-100 transition-colors rounded-2xl border border-slate-100">
+                  <div key={s.id} className="flex justify-between items-center p-3 bg-background hover:opacity-80 transition-colors rounded-2xl border border-slate-100">
                     <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-success/10 text-success flex items-center justify-center">
                             <DollarSign size={14} />
                         </div>
                         <div>
-                            <p className="font-bold text-slate-700 text-[10px] uppercase">{s.description}</p>
-                            <p className="font-medium text-slate-400 text-[9px]">{formatDate(s.date)}</p>
+                            <p className="font-bold text-dark text-[10px] uppercase">{s.description}</p>
+                            <p className="font-medium text-secondary opacity-60 text-[9px]">{formatDate(s.date)}</p>
                         </div>
                     </div>
-                    <span className="font-black text-emerald-500 text-xs">R$ {s.amount.toLocaleString('pt-BR')}</span>
+                    <span className="font-black text-success text-xs">R$ {s.amount.toLocaleString('pt-BR')}</span>
                   </div>
                 ))}
               </div>

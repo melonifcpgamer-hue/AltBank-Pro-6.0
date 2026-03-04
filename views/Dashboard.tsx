@@ -1,22 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { AppState, TransactionType, PaymentMethod } from '../types';
-import { DollarSign, ArrowUpCircle, ArrowDownCircle, Wallet } from 'lucide-react';
+import { DollarSign, TrendingUp, TrendingDown, Wallet } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 
 const SummaryCard = ({ title, value, icon: Icon, color, subValue }: any) => (
-  <div className="bg-surface p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+  <div className="bg-surface p-6 rounded-xl border border-border shadow-sm hover:shadow-md transition-shadow">
     <div className="flex justify-between items-start mb-4">
       <div>
-        <p className="text-slate-500 text-sm font-medium">{title}</p>
-        <h3 className="text-2xl font-bold text-slate-800 mt-1">
+        <p className="text-secondary text-sm font-medium">{title}</p>
+        <h3 className="text-2xl font-bold text-dark mt-1">
           R$ {value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
         </h3>
       </div>
-      <div className={`p-3 rounded-lg ${color} bg-opacity-10`}>
-        <Icon className={color.replace('bg-', 'text-')} size={24} />
+      <div className="relative p-3 rounded-lg flex items-center justify-center overflow-hidden">
+        {/* Background layer with opacity - works better with CSS variables than bg-opacity utility */}
+        <div className={`absolute inset-0 ${color} opacity-10`}></div>
+        {/* Icon layer */}
+        <Icon className={`${color.replace('bg-', 'text-')} relative z-10`} size={24} />
       </div>
     </div>
-    {subValue && <p className="text-xs text-slate-400 font-medium">{subValue}</p>}
+    {subValue && <p className="text-xs text-secondary opacity-70 font-medium">{subValue}</p>}
   </div>
 );
 
@@ -77,8 +80,8 @@ export default function DashboardView({ state }: { state: AppState }) {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-end md:items-center">
         <div>
-          <h2 className="text-2xl font-bold text-slate-800">Olá, {user?.name} 👋</h2>
-          <p className="text-slate-500">Aqui está o resumo financeiro deste mês.</p>
+          <h2 className="text-2xl font-bold text-dark">Olá, {user?.name} 👋</h2>
+          <p className="text-secondary">Aqui está o resumo financeiro deste mês.</p>
         </div>
       </div>
 
@@ -87,20 +90,20 @@ export default function DashboardView({ state }: { state: AppState }) {
           title="Saldo Atual" 
           value={balance} 
           icon={DollarSign} 
-          color="bg-primary"
+          color="bg-[#0ea5e9]"
           subValue="Considerando todas as contas"
         />
         <SummaryCard 
           title="Entradas (Mês)" 
           value={income} 
-          icon={ArrowUpCircle} 
+          icon={TrendingUp} 
           color="bg-success"
           subValue={`${monthlyTrans.filter(t => t.type === 'INCOME').length} transações`}
         />
         <SummaryCard 
           title="Saídas (Mês)" 
           value={expenses} 
-          icon={ArrowDownCircle} 
+          icon={TrendingDown} 
           color="bg-danger"
           subValue={`+ R$ ${pendingBills} em contas pendentes`}
         />
@@ -108,15 +111,15 @@ export default function DashboardView({ state }: { state: AppState }) {
           title="Meu Cofrinho" 
           value={piggyBank.balance} 
           icon={Wallet} 
-          color="bg-blue-500"
+          color="bg-[#0ea5e9]"
           subValue="Reserva acumulada"
         />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Chart */}
-        <div className="lg:col-span-2 bg-surface p-6 rounded-xl border border-slate-200 shadow-sm">
-          <h3 className="text-lg font-bold text-slate-800 mb-4">Despesas por Categoria</h3>
+        <div className="lg:col-span-2 bg-surface p-6 rounded-xl border border-border shadow-sm">
+          <h3 className="text-lg font-bold text-dark mb-4">Despesas por Categoria</h3>
           {/* Explicitly set dimensions to prevent Recharts width(-1) error */}
           <div className="w-full h-[300px]" style={{ width: '100%', height: 300, minHeight: 300 }}>
             {isMounted && chartData.length > 0 ? (
@@ -137,14 +140,14 @@ export default function DashboardView({ state }: { state: AppState }) {
                     ))}
                     </Pie>
                     <Tooltip 
-                        contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#1e293b', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                        itemStyle={{ color: '#1e293b' }}
+                        contentStyle={{ backgroundColor: 'var(--surface)', borderColor: 'var(--secondary)', color: 'var(--dark)', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                        itemStyle={{ color: 'var(--dark)' }}
                     />
-                    <Legend verticalAlign="bottom" height={36} formatter={(value) => <span className="text-slate-600">{value}</span>}/>
+                    <Legend verticalAlign="bottom" height={36} formatter={(value) => <span className="text-secondary">{value}</span>}/>
                 </PieChart>
                 </ResponsiveContainer>
             ) : (
-                <div className="h-full flex items-center justify-center text-slate-400 bg-slate-50 rounded-lg border border-dashed border-slate-200">
+                <div className="h-full flex items-center justify-center text-secondary opacity-50 bg-surface rounded-lg border border-dashed border-border">
                     {isMounted ? 'Nenhuma despesa registrada este mês.' : 'Carregando gráfico...'}
                 </div>
             )}
@@ -152,16 +155,16 @@ export default function DashboardView({ state }: { state: AppState }) {
         </div>
 
         {/* Recent Activity */}
-        <div className="bg-surface p-6 rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <h3 className="text-lg font-bold text-slate-800 mb-4">Últimas Transações</h3>
+        <div className="bg-surface p-6 rounded-xl border border-border shadow-sm overflow-hidden">
+          <h3 className="text-lg font-bold text-dark mb-4">Últimas Transações</h3>
           <div className="space-y-4 max-h-[300px] overflow-y-auto pr-2">
             {cashTransactions.slice(0, 5).map(t => (
-              <div key={t.id} className="flex justify-between items-center border-b border-slate-100 pb-3 last:border-0 last:pb-0">
+              <div key={t.id} className="flex justify-between items-center border-b border-border/50 pb-3 last:border-0 last:pb-0">
                 <div className="flex items-center gap-3">
                   <div className={`w-2 h-10 rounded-full ${t.type === 'INCOME' ? 'bg-success' : 'bg-danger'}`}></div>
                   <div>
-                    <p className="font-medium text-slate-800">{t.description}</p>
-                    <p className="text-xs text-slate-500">{new Date(t.date).toLocaleDateString()}</p>
+                    <p className="font-medium text-dark">{t.description}</p>
+                    <p className="text-xs text-secondary">{new Date(t.date).toLocaleDateString()}</p>
                   </div>
                 </div>
                 <span className={`font-bold ${t.type === 'INCOME' ? 'text-success' : 'text-danger'}`}>
@@ -170,7 +173,7 @@ export default function DashboardView({ state }: { state: AppState }) {
               </div>
             ))}
              {cashTransactions.length === 0 && (
-                <p className="text-center text-slate-400 text-sm py-4">Nenhuma movimentação recente.</p>
+                <p className="text-center text-secondary opacity-50 text-sm py-4">Nenhuma movimentação recente.</p>
              )}
           </div>
         </div>

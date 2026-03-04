@@ -56,8 +56,8 @@ const CardsView: React.FC<Props> = ({ cards, addCard, deleteCard }) => {
     <div className="space-y-6 pb-32 lg:pb-24">
       <div className="flex justify-between items-start">
         <div>
-          <h2 className="text-3xl lg:text-4xl font-black text-slate-800 italic">Meus Cartões</h2>
-          <p className="text-slate-400 font-bold text-[8px] lg:text-[10px] uppercase tracking-[0.2em] mt-1">
+          <h2 className="text-3xl lg:text-4xl font-black text-dark italic">Meus Cartões</h2>
+          <p className="text-secondary font-bold text-[8px] lg:text-[10px] uppercase tracking-[0.2em] mt-1">
             Cadastre e gerencie suas ferramentas de crédito.
           </p>
         </div>
@@ -65,21 +65,21 @@ const CardsView: React.FC<Props> = ({ cards, addCard, deleteCard }) => {
 
       {showAdd && (
         <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-          <div className="bg-white p-6 lg:p-10 rounded-[2.5rem] shadow-2xl border border-gray-100 max-w-2xl w-full mx-auto relative">
+          <div className="bg-surface p-6 lg:p-10 rounded-[2.5rem] shadow-2xl border border-border max-w-2xl w-full mx-auto relative">
             <div className="flex items-center gap-3 mb-8">
-              <div className="w-8 h-8 bg-blue-50 text-primary rounded-lg flex items-center justify-center">
+              <div className="w-8 h-8 bg-primary/10 text-primary rounded-lg flex items-center justify-center">
                 <Plus size={18} />
               </div>
-              <h3 className="text-xl font-bold uppercase tracking-tighter text-slate-800">Novo Cartão</h3>
+              <h3 className="text-xl font-bold uppercase tracking-tighter text-dark">Novo Cartão</h3>
             </div>
 
             <div className="grid grid-cols-2 gap-4 lg:gap-6">
               <div className="col-span-2 lg:col-span-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">BANCO</label>
+                <label className="text-[10px] font-bold text-secondary uppercase tracking-widest">BANCO</label>
                 <select 
                   value={inst}
                   onChange={e => setInst(e.target.value)}
-                  className="w-full bg-slate-50 border-none p-4 rounded-xl mt-1 font-bold outline-none text-sm text-slate-800"
+                  className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold outline-none text-sm text-dark"
                 >
                   {INSTITUTIONS.map(i => <option key={i} value={i}>{i}</option>)}
                 </select>
@@ -87,55 +87,55 @@ const CardsView: React.FC<Props> = ({ cards, addCard, deleteCard }) => {
 
               {inst === 'Outro' && (
                 <div className="col-span-2 lg:col-span-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">NOME DO BANCO</label>
+                  <label className="text-[10px] font-bold text-secondary uppercase tracking-widest">NOME DO BANCO</label>
                   <input 
                     value={manualInst}
                     onChange={e => setManualInst(e.target.value)}
                     placeholder="Nome do Banco"
-                    className="w-full bg-slate-50 border-none p-4 rounded-xl mt-1 font-bold outline-none text-sm text-slate-800"
+                    className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold outline-none text-sm text-dark"
                   />
                 </div>
               )}
 
               <div className="col-span-2 lg:col-span-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">LIMITE TOTAL</label>
+                <label className="text-[10px] font-bold text-secondary uppercase tracking-widest">LIMITE TOTAL</label>
                 <input 
                   type="number"
                   value={limit}
                   onChange={e => setLimit(e.target.value)}
                   placeholder="0.00"
-                  className="w-full bg-slate-50 border-none p-4 rounded-xl mt-1 font-bold outline-none text-sm text-slate-800"
+                  className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold outline-none text-sm text-dark"
                 />
               </div>
               <div className="col-span-2 lg:col-span-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">VENCIMENTO (DIA)</label>
+                <label className="text-[10px] font-bold text-secondary uppercase tracking-widest">VENCIMENTO (DIA)</label>
                 <input 
                   type="number"
                   value={day}
                   onChange={e => setDay(e.target.value)}
-                  className="w-full bg-slate-50 border-none p-4 rounded-xl mt-1 font-bold outline-none text-sm text-slate-800"
+                  className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold outline-none text-sm text-dark"
                 />
               </div>
               <div className="col-span-2 lg:col-span-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">COR DO CARD</label>
+                <label className="text-[10px] font-bold text-secondary uppercase tracking-widest">COR DO CARD</label>
                 <select 
                   value={color}
                   onChange={e => setColor(e.target.value)}
-                  className="w-full bg-slate-50 border-none p-4 rounded-xl mt-1 font-bold outline-none text-sm text-slate-800"
+                  className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold outline-none text-sm text-dark"
                 >
                   {COLORS.map(c => <option key={c.hex} value={c.hex}>{c.name}</option>)}
                 </select>
               </div>
             </div>
 
-            <div className="mt-8 p-4 lg:p-6 border-2 border-dashed border-blue-100 rounded-3xl flex items-center gap-4">
-               <div className="w-10 h-10 lg:w-12 lg:h-12 bg-white border border-gray-100 rounded-xl shadow-sm flex items-center justify-center text-primary shrink-0">
+            <div className="mt-8 p-4 lg:p-6 border-2 border-dashed border-primary/20 rounded-3xl flex items-center gap-4">
+               <div className="w-10 h-10 lg:w-12 lg:h-12 bg-surface border border-border rounded-xl shadow-sm flex items-center justify-center text-primary shrink-0">
                   <Plus size={20} />
                </div>
                <div className="flex-1 min-w-0">
                   <label className="text-[8px] lg:text-[9px] font-black text-primary uppercase tracking-[0.2em]">LIMITE ADICIONAL PIX/BOLETO</label>
                   <div className="flex items-center gap-1">
-                    <span className="text-slate-400 font-bold text-xs shrink-0">R$</span>
+                    <span className="text-secondary font-bold text-xs shrink-0">R$</span>
                     <input 
                       type="number"
                       value={addon}
@@ -148,18 +148,18 @@ const CardsView: React.FC<Props> = ({ cards, addCard, deleteCard }) => {
             </div>
 
             <div className="grid grid-cols-2 gap-4 mt-8">
-              <button onClick={() => setShowAdd(false)} className="py-4 bg-slate-100 text-slate-600 rounded-2xl font-black text-xs uppercase hover:bg-slate-200 transition-colors">CANCELAR</button>
-              <button onClick={handleSave} className="py-4 bg-primary text-white rounded-2xl font-black text-xs uppercase shadow-xl shadow-blue-200 hover:bg-sky-600 transition-colors">SALVAR</button>
+              <button onClick={() => setShowAdd(false)} className="py-4 bg-background text-secondary rounded-2xl font-black text-xs uppercase hover:opacity-80 transition-colors">CANCELAR</button>
+              <button onClick={handleSave} className="py-4 bg-[#0ea5e9] text-white rounded-2xl font-black text-xs uppercase shadow-xl hover:opacity-90 transition-colors">SALVAR</button>
             </div>
-            <button onClick={() => setShowAdd(false)} className="absolute top-6 right-6 text-slate-300 hover:text-red-500 transition-colors"><X size={24} /></button>
+            <button onClick={() => setShowAdd(false)} className="absolute top-6 right-6 text-secondary hover:text-danger transition-colors"><X size={24} /></button>
           </div>
         </div>
       )}
 
       {cards.length === 0 && !showAdd ? (
-        <div className="flex flex-col items-center justify-center py-20 bg-white rounded-[2.5rem] border-2 border-dashed border-slate-200 opacity-60">
-          <CreditCard size={64} className="mb-4 text-slate-300" />
-          <h3 className="text-xl font-bold text-slate-400">Nenhum cartão cadastrado</h3>
+        <div className="flex flex-col items-center justify-center py-20 bg-surface rounded-[2.5rem] border-2 border-dashed border-border opacity-60">
+          <CreditCard size={64} className="mb-4 text-secondary" />
+          <h3 className="text-xl font-bold text-secondary">Nenhum cartão cadastrado</h3>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -213,12 +213,12 @@ const CardsView: React.FC<Props> = ({ cards, addCard, deleteCard }) => {
         </div>
       )}
 
-      <button onClick={() => setShowAdd(true)} className="fixed bottom-8 right-8 z-30 bg-primary text-white p-5 rounded-full font-black flex items-center gap-2 shadow-2xl hover:scale-110 active:scale-95 transition-all shadow-blue-200">
+      <button onClick={() => setShowAdd(true)} className="fixed bottom-8 right-8 z-30 bg-[#0ea5e9] text-white p-5 rounded-full font-black flex items-center gap-2 shadow-2xl hover:scale-110 active:scale-95 transition-all">
         <Plus size={24} />
         <span className="hidden lg:inline text-sm pr-2 uppercase tracking-widest">NOVO CARTÃO</span>
       </button>
 
-      <div className="bg-blue-50 p-6 rounded-3xl flex gap-4 items-center text-primary border border-blue-100">
+      <div className="bg-primary/10 p-6 rounded-3xl flex gap-4 items-center text-primary border border-primary/20">
         <Info size={20} className="shrink-0" />
         <p className="text-[10px] lg:text-xs leading-relaxed font-medium">O Limite Adicional é somado automaticamente ao limite principal do cartão para controle preciso do seu poder de compra.</p>
       </div>

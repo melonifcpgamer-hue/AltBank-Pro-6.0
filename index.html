@@ -17,6 +17,7 @@
               success: 'var(--success)',
               danger: 'var(--danger)',
               dark: 'var(--dark)',
+              border: 'var(--border)',
             }
           }
         }
@@ -24,53 +25,25 @@
     </script>
     <style>
       :root {
-        --background: #f0f9ff;
-        --surface: #ffffff;
+        --background: #ffffff;
+        --surface: #f8fafc;
         --primary: #0ea5e9;
         --secondary: #64748b;
         --success: #10b981;
         --danger: #ef4444;
         --dark: #0f172a;
+        --border: #e2e8f0;
       }
 
       [data-theme='dark'] {
-        --background: #0f172a;
-        --surface: #1e293b;
-        --primary: #38bdf8;
-        --secondary: #94a3b8;
-        --success: #34d399;
-        --danger: #f87171;
-        --dark: #f1f5f9;
-      }
-
-      [data-theme='midnight'] {
-        --background: #020617;
-        --surface: #0f172a;
-        --primary: #818cf8;
-        --secondary: #6366f1;
-        --success: #4ade80;
-        --danger: #fb7185;
-        --dark: #f8fafc;
-      }
-
-      [data-theme='emerald'] {
-        --background: #f0fdf4;
-        --surface: #ffffff;
-        --primary: #10b981;
-        --secondary: #059669;
-        --success: #047857;
-        --danger: #ef4444;
-        --dark: #064e3b;
-      }
-
-      [data-theme='rose'] {
-        --background: #fff1f2;
-        --surface: #ffffff;
-        --primary: #f43f5e;
-        --secondary: #e11d48;
+        --background: #000000;
+        --surface: #111111;
+        --primary: #ffffff;
+        --secondary: #a1a1aa;
         --success: #10b981;
-        --danger: #be123c;
-        --dark: #4c0519;
+        --danger: #ef4444;
+        --dark: #ffffff;
+        --border: #27272a;
       }
 
       /* Custom scrollbar for webkit */

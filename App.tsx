@@ -14,7 +14,9 @@ import {
   BookOpen,
   User,
   DollarSign,
-  Receipt
+  Receipt,
+  HelpCircle,
+  Camera
 } from 'lucide-react';
 import { AppState, UserProfile, Transaction, TransactionType, PaymentMethod, Bill, Loan, CreditCard } from './types';
 import { loadState, saveState } from './services/storage';
@@ -31,37 +33,60 @@ import CashBookView from './views/CashBook';
 import SalaryView from './views/Salary';
 import InvoicesView from './views/Invoices';
 import BillsView from './views/Bills';
+import HelpView from './views/Help';
 
 // Auth Component - Login & Register
 // Removed legacy AuthScreen as we use WelcomeScreen for quick setup
 
 const LoadingScreen = () => (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-slate-800">
-        <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4"></div>
-        <p className="font-bold text-slate-500 animate-pulse">Carregando dados...</p>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-dark">
+        <div className="w-12 h-12 border-4 border-[#0ea5e9] border-t-transparent rounded-full animate-spin mb-4"></div>
+        <p className="font-bold text-secondary animate-pulse">Carregando dados...</p>
     </div>
 );
 
 // Welcome / Quick Setup Screen
-const WelcomeScreen = ({ onComplete }: { onComplete: (name: string, income: number) => void }) => {
+const WelcomeScreen = ({ onComplete }: { onComplete: (name: string, income: number, photoUrl: string) => void }) => {
   const [name, setName] = useState('');
   const [income, setIncome] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
   const [step, setStep] = useState(1);
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPhotoUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleNext = () => {
     if (step === 1 && name.trim()) {
       setStep(2);
     } else if (step === 2 && income) {
-      onComplete(name, parseFloat(income));
+      onComplete(name, parseFloat(income), photoUrl);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background text-slate-800 p-6">
+    <div className="min-h-screen flex items-center justify-center bg-background text-dark p-6">
       <div className="w-full max-w-md bg-surface p-8 rounded-[2.5rem] shadow-xl border border-slate-200 animate-in fade-in zoom-in duration-300">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-black text-primary mb-2 tracking-tighter italic">AltBank Pro</h1>
-          <p className="text-slate-500 font-bold text-xs uppercase tracking-widest">
+          <img 
+            src="https://ais-pre-3xwdkaadvuqdwlij3ayg7k-25828092141.us-east1.run.app/logo.png" 
+            alt="AltBank Pro Logo" 
+            className="w-32 h-32 mx-auto mb-4 object-contain drop-shadow-lg"
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              // Fallback if image doesn't load
+              (e.target as HTMLImageElement).src = 'https://picsum.photos/seed/finance/200/200';
+            }}
+          />
+          <h1 className="text-3xl font-black text-[#0ea5e9] mb-2 tracking-tighter italic">AltBank Pro</h1>
+          <p className="text-secondary font-bold text-xs uppercase tracking-widest">
             Configuração Inicial
           </p>
         </div>
@@ -70,15 +95,33 @@ const WelcomeScreen = ({ onComplete }: { onComplete: (name: string, income: numb
           {step === 1 && (
             <div className="space-y-4 animate-in slide-in-from-right duration-300">
                <div className="text-center">
-                 <h2 className="text-xl font-bold text-slate-800 mb-2">Como devemos te chamar?</h2>
-                 <p className="text-sm text-slate-500">Isso será usado no seu perfil.</p>
+                 <h2 className="text-xl font-bold text-dark mb-2">Como devemos te chamar?</h2>
+                 <p className="text-sm text-secondary">Isso será usado no seu perfil.</p>
                </div>
+               
+               <div className="flex flex-col items-center mb-4">
+                  <div className="relative group">
+                    <div className="w-20 h-20 bg-background rounded-full flex items-center justify-center text-secondary overflow-hidden border-2 border-slate-100 shadow-inner">
+                      {photoUrl ? (
+                        <img src={photoUrl} alt="Preview" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                      ) : (
+                        <User size={32} />
+                      )}
+                    </div>
+                    <label className="absolute bottom-0 right-0 bg-primary text-white p-1.5 rounded-full shadow-lg cursor-pointer hover:scale-110 transition-transform border-2 border-white">
+                      <Camera size={12} />
+                      <input type="file" className="hidden" accept="image/*" onChange={handlePhotoChange} />
+                    </label>
+                  </div>
+                  <p className="text-[10px] font-bold text-secondary mt-2 uppercase tracking-widest">Adicionar Foto (Opcional)</p>
+               </div>
+
                <div className="relative">
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-secondary" size={20} />
                   <input 
                     type="text" 
                     autoFocus
-                    className="w-full bg-slate-50 border-none rounded-2xl p-4 pl-12 text-slate-800 font-bold text-lg focus:ring-2 focus:ring-primary focus:outline-none transition-all placeholder:text-slate-300"
+                    className="w-full bg-background border-none rounded-2xl p-4 pl-12 text-dark font-bold text-lg focus:ring-2 focus:ring-primary focus:outline-none transition-all placeholder:text-secondary/30"
                     placeholder="Seu Nome"
                     value={name}
                     onChange={e => setName(e.target.value)}
@@ -91,15 +134,15 @@ const WelcomeScreen = ({ onComplete }: { onComplete: (name: string, income: numb
           {step === 2 && (
             <div className="space-y-4 animate-in slide-in-from-right duration-300">
                <div className="text-center">
-                 <h2 className="text-xl font-bold text-slate-800 mb-2">Qual sua renda mensal?</h2>
-                 <p className="text-sm text-slate-500">Para calcularmos suas metas financeiras.</p>
+                 <h2 className="text-xl font-bold text-dark mb-2">Qual sua renda mensal?</h2>
+                 <p className="text-sm text-secondary">Para calcularmos suas metas financeiras.</p>
                </div>
                <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-black text-xl">R$</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-secondary font-black text-xl">R$</span>
                   <input 
                     type="number" 
                     autoFocus
-                    className="w-full bg-slate-50 border-none rounded-2xl p-4 pl-12 text-slate-800 font-bold text-lg focus:ring-2 focus:ring-primary focus:outline-none transition-all placeholder:text-slate-300"
+                    className="w-full bg-background border-none rounded-2xl p-4 pl-12 text-dark font-bold text-lg focus:ring-2 focus:ring-primary focus:outline-none transition-all placeholder:text-secondary/30"
                     placeholder="0,00"
                     value={income}
                     onChange={e => setIncome(e.target.value)}
@@ -112,15 +155,15 @@ const WelcomeScreen = ({ onComplete }: { onComplete: (name: string, income: numb
           <button 
             onClick={handleNext}
             disabled={step === 1 ? !name.trim() : !income}
-            className="w-full bg-primary hover:bg-sky-600 text-white font-black py-4 rounded-2xl transition-all shadow-lg shadow-blue-200 uppercase tracking-widest text-xs mt-6 hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="w-full bg-[#0ea5e9] hover:opacity-90 text-white font-black py-4 rounded-2xl transition-all shadow-lg uppercase tracking-widest text-xs mt-6 hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {step === 1 ? 'Continuar' : 'Começar a Usar'}
           </button>
         </div>
         
         <div className="mt-6 flex justify-center gap-2">
-          <div className={`w-2 h-2 rounded-full transition-colors ${step === 1 ? 'bg-primary' : 'bg-slate-200'}`}></div>
-          <div className={`w-2 h-2 rounded-full transition-colors ${step === 2 ? 'bg-primary' : 'bg-slate-200'}`}></div>
+          <div className={`w-2 h-2 rounded-full transition-colors ${step === 1 ? 'bg-[#0ea5e9]' : 'bg-slate-200'}`}></div>
+          <div className={`w-2 h-2 rounded-full transition-colors ${step === 2 ? 'bg-[#0ea5e9]' : 'bg-slate-200'}`}></div>
         </div>
       </div>
     </div>
@@ -145,7 +188,11 @@ export default function App() {
             // User exists, load their data
             const userProfile = JSON.parse(storedUser);
             const localState = loadState(userProfile.email); // Using email as key for consistency
-            setState({ ...localState, user: userProfile });
+            setState({ 
+                ...localState, 
+                user: userProfile,
+                recurringBills: localState.recurringBills || []
+            });
         } else {
             // No user found, show welcome screen
             setShowWelcome(true);
@@ -163,12 +210,13 @@ export default function App() {
     }
   }, [state]);
 
-  const handleWelcomeComplete = (name: string, income: number) => {
+  const handleWelcomeComplete = (name: string, income: number, photoUrl: string) => {
       const newUser: UserProfile = {
           name,
           email: 'local@offline.app', // Default internal ID
           estimatedIncome: income,
-          uid: 'local_' + Date.now()
+          uid: 'local_' + Date.now(),
+          photoUrl
       };
 
       // Save user profile permanently
@@ -337,17 +385,39 @@ export default function App() {
   const addBill = (billData: any) => {
       const newBill: Bill = {
           id: Date.now().toString(),
-          description: billData.description, // Updated to match new Bill type
+          description: billData.description,
           amount: billData.amount,
-          dueDate: billData.dueDate, // Updated to match new Bill type
+          dueDate: billData.dueDate,
           isFixed: billData.isFixed,
           isPaid: false
       };
-      setState(prev => prev ? ({ ...prev, bills: [...prev.bills, newBill] }) : null);
+      
+      setState(prev => {
+          if (!prev) return null;
+          if (billData.isFixed) {
+              return { ...prev, recurringBills: [...(prev.recurringBills || []), newBill] };
+          }
+          return { ...prev, bills: [...prev.bills, newBill] };
+      });
   };
 
   const deleteBill = (id: string) => {
-      setState(prev => prev ? ({ ...prev, bills: prev.bills.filter(b => b.id !== id) }) : null);
+      setState(prev => prev ? ({ 
+          ...prev, 
+          bills: prev.bills.filter(b => b.id !== id),
+          recurringBills: (prev.recurringBills || []).filter(b => b.id !== id)
+      }) : null);
+  };
+
+  const updateBill = (id: string, data: Partial<Bill>) => {
+      setState(prev => {
+          if (!prev) return null;
+          return {
+              ...prev,
+              bills: prev.bills.map(b => b.id === id ? { ...b, ...data } : b),
+              recurringBills: (prev.recurringBills || []).map(b => b.id === id ? { ...b, ...data } : b)
+          };
+      });
   };
 
   // Updated Pay Bill to simply toggle paid status
@@ -355,42 +425,20 @@ export default function App() {
     setState(prev => {
         if (!prev) return null;
         
+        // Check if it's a normal bill
         const billToPay = prev.bills.find(b => b.id === billId);
-        // Prevent duplicate processing if already paid or not found
-        if (!billToPay || billToPay.isPaid) return prev;
-
-        let newBills = prev.bills.map(b => b.id === billId ? { ...b, isPaid: true } : b);
-
-        // If it's a fixed bill, create the recurrence for next month
-        if (billToPay.isFixed) {
-             const currentDueDate = new Date(billToPay.dueDate);
-             // Create next date
-             const nextDueDate = new Date(currentDueDate);
-             nextDueDate.setMonth(currentDueDate.getMonth() + 1);
-             
-             // Handle day overflow (e.g. Jan 31 -> March 2 if Feb has 28 days)
-             // If the day of month changed, it means we overflowed.
-             // Example: Jan 31 + 1 month -> Feb 28 (or 29) is desired, but JS might give Mar 3
-             if (nextDueDate.getDate() !== currentDueDate.getDate()) {
-                 // Set to last day of the *intended* next month
-                 // nextDueDate is currently in the month *after* the next month (e.g. March)
-                 // setDate(0) sets it to the last day of the previous month (e.g. Feb)
-                 nextDueDate.setDate(0); 
-             }
-             
-             const nextBill: Bill = {
-                 ...billToPay,
-                 id: Date.now().toString() + Math.random().toString().slice(2, 6),
-                 dueDate: nextDueDate.toISOString(),
-                 isPaid: false
-             };
-             newBills = [...newBills, nextBill];
+        if (billToPay) {
+            if (billToPay.isPaid) return prev;
+            return {
+                ...prev,
+                bills: prev.bills.map(b => b.id === billId ? { ...b, isPaid: true } : b)
+            };
         }
 
-        return {
-            ...prev,
-            bills: newBills,
-        };
+        // If not found in normal bills, it might be a recurring one being paid for a specific month
+        // In this case, we don't mark the template as paid, but we should probably track it.
+        // For now, the view will handle the "isPaid" status by checking transactions.
+        return prev;
     });
   }
 
@@ -449,7 +497,7 @@ export default function App() {
       className={`flex items-center space-x-3 w-full p-3 rounded-lg transition-colors font-medium ${
         currentView === id 
           ? 'bg-primary/10 text-primary border-r-2 border-primary' 
-          : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+          : 'text-secondary hover:bg-background hover:text-dark'
       }`}
     >
       <Icon size={20} />
@@ -458,54 +506,74 @@ export default function App() {
   );
 
   return (
-    <div className="flex min-h-screen bg-background text-slate-800 overflow-hidden">
+    <div className="flex min-h-screen bg-background text-dark overflow-hidden">
       {/* Mobile Header */}
-      <div className="md:hidden fixed top-0 left-0 right-0 min-h-16 h-auto bg-surface border-b border-slate-200 flex items-center justify-between px-4 z-50 shadow-sm pt-[env(safe-area-inset-top)] pb-2 transition-all duration-200">
-        <span className="text-xl font-bold text-primary">AltBank Pro</span>
-        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="text-slate-600">
+      <div className="md:hidden fixed top-0 left-0 right-0 min-h-16 h-auto bg-surface border-b border-border flex items-center justify-between px-4 z-50 shadow-sm pt-[env(safe-area-inset-top)] pb-2 transition-all duration-200">
+        <div className="flex items-center gap-2">
+          <img 
+            src="https://ais-pre-3xwdkaadvuqdwlij3ayg7k-25828092141.us-east1.run.app/logo.png" 
+            alt="Logo" 
+            className="w-8 h-8 object-contain"
+            referrerPolicy="no-referrer"
+          />
+          <span className="text-xl font-bold text-[#0ea5e9]">AltBank Pro</span>
+        </div>
+        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="text-secondary">
           {isMobileMenuOpen ? <X /> : <Menu />}
         </button>
       </div>
 
       {/* Sidebar */}
       <aside className={`
-        fixed inset-y-0 left-0 w-64 bg-surface border-r border-slate-200 transform transition-transform duration-200 z-40 shadow-sm flex flex-col
+        fixed inset-y-0 left-0 w-64 bg-surface border-r border-border transform transition-transform duration-200 z-40 shadow-sm flex flex-col
         ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
         md:translate-x-0 md:static
         pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]
       `}>
         <div className="p-6 shrink-0">
-          <h1 className="text-2xl font-bold text-primary flex items-center gap-2">
-            <span className="bg-primary/10 p-1 rounded">AB</span> AltBank
-          </h1>
+          <div className="flex items-center gap-3">
+            <img 
+              src="https://ais-pre-3xwdkaadvuqdwlij3ayg7k-25828092141.us-east1.run.app/logo.png" 
+              alt="AltBank Pro Logo" 
+              className="w-10 h-10 object-contain drop-shadow-sm"
+              referrerPolicy="no-referrer"
+            />
+            <h1 className="text-2xl font-bold text-[#0ea5e9] tracking-tight">
+              AltBank
+            </h1>
+          </div>
         </div>
 
         <nav className="px-4 space-y-2 mt-4 flex-1 overflow-y-auto no-scrollbar pb-4">
           <NavItem id="dashboard" icon={LayoutDashboard} label="Visão Geral" />
-          <NavItem id="salary" icon={DollarSign} label="Salário" />
-          <NavItem id="invoices" icon={FileText} label="Faturas" />
           <NavItem id="bills" icon={Receipt} label="Minhas Contas" />
+          <NavItem id="salary" icon={DollarSign} label="Salário" />
+          <NavItem id="cards" icon={CreditCardIcon} label="Cartões" />
+          <NavItem id="invoices" icon={FileText} label="Faturas" />
           <NavItem id="transactions" icon={ArrowRightLeft} label="Extrato" />
           <NavItem id="cashbook" icon={BookOpen} label="Livro Caixa" />
-          <NavItem id="cards" icon={CreditCardIcon} label="Cartões" />
           <NavItem id="loans" icon={TrendingUp} label="Empréstimos" />
           <NavItem id="piggy" icon={PiggyBank} label="Meu Cofrinho" />
           <NavItem id="profile" icon={UserCog} label="Meu Perfil" />
+          <NavItem id="help" icon={HelpCircle} label="Ajuda" />
           <NavItem id="settings" icon={UserCog} label="Configurações" />
         </nav>
 
-        <div className="p-4 border-t border-slate-200 bg-slate-50/50 shrink-0">
-          <div className="flex items-center gap-3 mb-4 cursor-pointer hover:bg-slate-100 p-2 rounded transition-colors" onClick={() => setCurrentView('profile')}>
-            <div className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-primary shadow-sm">
-                <UserCircle />
+        <div className="p-4 border-t border-border bg-background/50 shrink-0">
+          <div className="flex items-center gap-3 mb-4 cursor-pointer hover:bg-background p-2 rounded transition-colors" onClick={() => setCurrentView('profile')}>
+            <div className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center text-primary shadow-sm overflow-hidden">
+                {state?.user?.photoUrl ? (
+                  <img src={state.user.photoUrl} alt="Profile" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                ) : (
+                  <UserCircle />
+                )}
             </div>
             <div className="flex-1 overflow-hidden">
-                <p className="text-sm font-bold text-slate-800 truncate">{state?.user?.name || 'Usuário'}</p>
+                <p className="text-sm font-bold text-dark truncate">{state?.user?.name || 'Usuário'}</p>
                 <div className="flex items-center gap-1">
-                   <p className="text-xs text-slate-500 truncate max-w-[80px]">{state?.user?.email || 'Offline'}</p>
                    <div className="flex items-center gap-1" title="Modo Offline">
-                       <div className="w-2 h-2 rounded-full bg-emerald-400"></div>
-                       <span className="text-[10px] text-slate-400 font-medium">Local</span>
+                       <div className="w-2 h-2 rounded-full bg-success"></div>
+                       <span className="text-[10px] text-secondary font-medium">Local</span>
                    </div>
                 </div>
             </div>
@@ -522,10 +590,13 @@ export default function App() {
           {currentView === 'bills' && 
              <BillsView 
                 bills={state.bills} 
+                recurringBills={state.recurringBills || []}
+                transactions={state.transactions}
                 addBill={addBill} 
                 deleteBill={deleteBill} 
                 payBill={payBill}
-                addTransaction={addTransaction} 
+                addTransaction={addTransaction}
+                updateBill={updateBill}
              />
           }
           {currentView === 'transactions' && <TransactionsView state={state} onAdd={addTransaction} />}
@@ -542,6 +613,7 @@ export default function App() {
           {currentView === 'piggy' && <PiggyBankView state={state} onUpdate={updatePiggyBank} />}
           {currentView === 'profile' && state.user && <ProfileView user={state.user} onUpdate={updateProfile} onReset={handleLogout} />}
           {currentView === 'settings' && state.user && <SettingsView user={state.user} onUpdate={updateProfile} />}
+          {currentView === 'help' && <HelpView />}
         </div>
       </main>
     </div>

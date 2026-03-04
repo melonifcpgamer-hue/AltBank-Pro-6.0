@@ -26,6 +26,7 @@ export interface Transaction {
   };
   isPast?: boolean; // New field for Retroactive/CashBook entries
   nextInvoice?: boolean; // If true, shifts the transaction to the next month's invoice
+  billId?: string; // Link to a bill or recurring bill
 }
 
 export interface CreditCard {
@@ -74,6 +75,7 @@ export interface UserProfile {
   email: string;
   estimatedIncome: number;
   theme?: 'default' | 'dark' | 'midnight' | 'emerald' | 'rose';
+  photoUrl?: string;
 }
 
 export interface AppState {
@@ -82,5 +84,6 @@ export interface AppState {
   cards: CreditCard[];
   loans: Loan[];
   bills: Bill[];
+  recurringBills: Bill[];
   piggyBank: PiggyBank;
 }

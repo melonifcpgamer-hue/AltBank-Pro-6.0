@@ -140,42 +140,42 @@ const CashBookView: React.FC<Props> = ({ transactions, addTransaction }) => {
     <div className="space-y-6 pb-20">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl lg:text-4xl font-black text-slate-900 italic tracking-tighter">Livro Caixa</h2>
-          <p className="text-slate-500 font-medium text-xs">Gestão de movimentos financeiros.</p>
+          <h2 className="text-3xl lg:text-4xl font-black text-dark italic tracking-tighter">Livro Caixa</h2>
+          <p className="text-secondary font-medium text-xs">Gestão de movimentos financeiros.</p>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:gap-6">
-        <div className="bg-white p-4 lg:p-8 rounded-[1.5rem] lg:rounded-[2rem] shadow-sm border border-gray-100 flex flex-col lg:flex-row items-center gap-3 lg:gap-6">
-           <div className="w-10 h-10 lg:w-12 lg:h-12 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center shrink-0">
+        <div className="bg-surface p-4 lg:p-8 rounded-[1.5rem] lg:rounded-[2rem] shadow-sm border border-slate-200 flex flex-col lg:flex-row items-center gap-3 lg:gap-6">
+           <div className="w-10 h-10 lg:w-12 lg:h-12 bg-success/10 text-success rounded-full flex items-center justify-center shrink-0">
               <PlusIcon size={20} />
            </div>
            <div className="text-center lg:text-left">
-              <p className="text-[7px] lg:text-[10px] font-bold text-gray-400 tracking-widest uppercase">RECEBIDOS</p>
-              <p className="text-sm lg:text-3xl font-black text-emerald-500">R$ {filteredData.entradas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+              <p className="text-[7px] lg:text-[10px] font-bold text-secondary tracking-widest uppercase">RECEBIDOS</p>
+              <p className="text-sm lg:text-3xl font-black text-success">R$ {filteredData.entradas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
            </div>
         </div>
-        <div className="bg-white p-4 lg:p-8 rounded-[1.5rem] lg:rounded-[2rem] shadow-sm border border-gray-100 flex flex-col lg:flex-row items-center gap-3 lg:gap-6">
-           <div className="w-10 h-10 lg:w-12 lg:h-12 bg-red-50 text-red-500 rounded-full flex items-center justify-center shrink-0">
+        <div className="bg-surface p-4 lg:p-8 rounded-[1.5rem] lg:rounded-[2rem] shadow-sm border border-slate-200 flex flex-col lg:flex-row items-center gap-3 lg:gap-6">
+           <div className="w-10 h-10 lg:w-12 lg:h-12 bg-danger/10 text-danger rounded-full flex items-center justify-center shrink-0">
               <MinusIcon size={20} />
            </div>
            <div className="text-center lg:text-left">
-              <p className="text-[7px] lg:text-[10px] font-bold text-gray-400 tracking-widest uppercase">PAGOS</p>
-              <p className="text-sm lg:text-3xl font-black text-red-500">R$ {filteredData.saidas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+              <p className="text-[7px] lg:text-[10px] font-bold text-secondary tracking-widest uppercase">PAGOS</p>
+              <p className="text-sm lg:text-3xl font-black text-danger">R$ {filteredData.saidas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
            </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 p-1 bg-slate-100 rounded-2xl w-fit">
+      <div className="flex flex-wrap gap-2 p-1 bg-background rounded-2xl w-fit">
         <button 
           onClick={() => setTab('FLUXO')}
-          className={`px-4 py-2.5 rounded-xl font-black text-[9px] flex items-center gap-2 transition-all uppercase tracking-widest ${tab === 'FLUXO' ? 'bg-white shadow-sm text-primary' : 'text-slate-500'}`}
+          className={`px-4 py-2.5 rounded-xl font-black text-[9px] flex items-center gap-2 transition-all uppercase tracking-widest ${tab === 'FLUXO' ? 'bg-surface shadow-sm text-primary' : 'text-secondary'}`}
         >
           <LayoutPanelLeft size={14} /> Fluxo Geral
         </button>
         <button 
           onClick={() => setTab('PASSADOS')}
-          className={`px-4 py-2.5 rounded-xl font-black text-[9px] flex items-center gap-2 transition-all uppercase tracking-widest ${tab === 'PASSADOS' ? 'bg-white shadow-sm text-primary' : 'text-slate-500'}`}
+          className={`px-4 py-2.5 rounded-xl font-black text-[9px] flex items-center gap-2 transition-all uppercase tracking-widest ${tab === 'PASSADOS' ? 'bg-surface shadow-sm text-primary' : 'text-secondary'}`}
         >
           <History size={14} /> Lançamentos Passados
         </button>
@@ -183,15 +183,15 @@ const CashBookView: React.FC<Props> = ({ transactions, addTransaction }) => {
 
       <button 
         onClick={handleExportRelatorio}
-        className="bg-white border border-gray-200 px-5 py-3 rounded-2xl font-black text-[9px] uppercase tracking-widest flex items-center gap-2 hover:bg-slate-50 transition-all shadow-sm text-slate-600"
+        className="bg-surface border border-slate-200 px-5 py-3 rounded-2xl font-black text-[9px] uppercase tracking-widest flex items-center gap-2 hover:opacity-80 transition-all shadow-sm text-secondary"
       >
         <Download size={14} /> Exportar Relatório (.txt)
       </button>
 
       {tab === 'PASSADOS' && (
-        <div className="bg-white p-6 lg:p-8 rounded-[2rem] lg:rounded-[2.5rem] shadow-sm border border-slate-200 animate-in slide-in-from-top duration-500 relative overflow-hidden">
+        <div className="bg-surface p-6 lg:p-8 rounded-[2rem] lg:rounded-[2.5rem] shadow-sm border border-slate-200 animate-in slide-in-from-top duration-500 relative overflow-hidden">
             {showSuccess && (
-              <div className="absolute inset-0 bg-emerald-500/90 z-50 flex items-center justify-center animate-in fade-in zoom-in duration-300 backdrop-blur-sm">
+              <div className="absolute inset-0 bg-success/90 z-50 flex items-center justify-center animate-in fade-in zoom-in duration-300 backdrop-blur-sm">
                 <div className="text-center">
                   <CheckCircle2 size={48} className="text-white mx-auto mb-2" />
                   <p className="text-white font-black uppercase tracking-widest text-sm">Registro Salvo!</p>
@@ -203,21 +203,21 @@ const CashBookView: React.FC<Props> = ({ transactions, addTransaction }) => {
                <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary">
                   <Plus size={20} />
                </div>
-               <h3 className="text-lg font-black uppercase tracking-tighter italic text-slate-800">Novo Registro Retroativo</h3>
+               <h3 className="text-lg font-black uppercase tracking-tighter italic text-dark">Novo Registro Retroativo</h3>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                <div>
-                  <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-1 pl-2">DESCRIÇÃO</label>
+                  <label className="text-[8px] font-black text-secondary opacity-60 uppercase tracking-widest block mb-1 pl-2">DESCRIÇÃO</label>
                   <input 
                     value={retroDesc}
                     onChange={e => setRetroDesc(e.target.value)}
                     placeholder="Ex: Ajuste de Mês"
-                    className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl font-bold placeholder:text-slate-300 outline-none focus:ring-2 focus:ring-primary focus:bg-white text-sm text-slate-800 transition-all"
+                    className="w-full bg-background border border-slate-200 p-3.5 rounded-xl font-bold placeholder:text-secondary/30 outline-none focus:ring-2 focus:ring-primary focus:bg-surface text-sm text-dark transition-all"
                   />
                </div>
                <div>
-                  <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-1 pl-2">VALOR (R$)</label>
+                  <label className="text-[8px] font-black text-secondary opacity-60 uppercase tracking-widest block mb-1 pl-2">VALOR (R$)</label>
                   <input 
                     type="text"
                     inputMode="numeric"
@@ -227,37 +227,37 @@ const CashBookView: React.FC<Props> = ({ transactions, addTransaction }) => {
                       setRetroVal(v === '' ? 0 : parseFloat(v));
                     }}
                     placeholder="0,00"
-                    className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl font-black placeholder:text-slate-300 outline-none focus:ring-2 focus:ring-primary focus:bg-white text-sm text-slate-800 transition-all"
+                    className="w-full bg-background border border-slate-200 p-3.5 rounded-xl font-black placeholder:text-secondary/30 outline-none focus:ring-2 focus:ring-primary focus:bg-surface text-sm text-dark transition-all"
                   />
                </div>
                <div>
-                  <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-1 pl-2">DATA ANTIGA</label>
+                  <label className="text-[8px] font-black text-secondary opacity-60 uppercase tracking-widest block mb-1 pl-2">DATA ANTIGA</label>
                   <div className="relative">
                     <input 
                       type="date"
                       value={retroDate}
                       onChange={e => setRetroDate(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl font-bold outline-none focus:ring-2 focus:ring-primary focus:bg-white text-sm appearance-none text-slate-800 transition-all"
+                      className="w-full bg-background border border-slate-200 p-3.5 rounded-xl font-bold outline-none focus:ring-2 focus:ring-primary focus:bg-surface text-sm appearance-none text-dark transition-all"
                     />
-                    <Calendar size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                    <Calendar size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary opacity-60 pointer-events-none" />
                   </div>
                </div>
                <div className="flex gap-2">
                   <button 
                     onClick={() => setRetroType(TransactionType.INCOME)}
-                    className={`flex-1 py-3.5 rounded-xl font-black text-[8px] transition-all border flex items-center justify-center gap-1 ${retroType === TransactionType.INCOME ? 'bg-emerald-500 border-emerald-500 text-white shadow-md' : 'bg-slate-50 border-slate-200 text-slate-400 hover:bg-slate-100'}`}
+                    className={`flex-1 py-3.5 rounded-xl font-black text-[8px] transition-all border flex items-center justify-center gap-1 ${retroType === TransactionType.INCOME ? 'bg-success border-success text-white shadow-md' : 'bg-background border-slate-200 text-secondary opacity-60 hover:opacity-100'}`}
                   >
                     <ArrowUpRight size={14} /> RECEBIDO
                   </button>
                   <button 
                     onClick={() => setRetroType(TransactionType.EXPENSE)}
-                    className={`flex-1 py-3.5 rounded-xl font-black text-[8px] transition-all border flex items-center justify-center gap-1 ${retroType === TransactionType.EXPENSE ? 'bg-red-500 border-red-500 text-white shadow-md' : 'bg-slate-50 border-slate-200 text-slate-400 hover:bg-slate-100'}`}
+                    className={`flex-1 py-3.5 rounded-xl font-black text-[8px] transition-all border flex items-center justify-center gap-1 ${retroType === TransactionType.EXPENSE ? 'bg-danger border-danger text-white shadow-md' : 'bg-background border-slate-200 text-secondary opacity-60 hover:opacity-100'}`}
                   >
                     <ArrowDownLeft size={14} /> PAGO
                   </button>
                   <button 
                     onClick={handleSaveRetro}
-                    className="bg-primary text-white px-5 py-3.5 rounded-xl font-black flex items-center gap-2 hover:bg-sky-600 transition-all text-[9px] shadow-lg shadow-blue-200"
+                    className="bg-[#0ea5e9] text-white px-5 py-3.5 rounded-xl font-black flex items-center gap-2 hover:opacity-90 transition-all text-[9px] shadow-lg"
                   >
                     <Save size={14} /> SALVAR
                   </button>
@@ -266,9 +266,9 @@ const CashBookView: React.FC<Props> = ({ transactions, addTransaction }) => {
         </div>
       )}
 
-      <div className="bg-white rounded-[1.5rem] lg:rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
+      <div className="bg-surface rounded-[1.5rem] lg:rounded-[2rem] shadow-sm border border-slate-200 overflow-hidden">
         <table className="w-full text-left table-fixed">
-          <thead className="bg-slate-50/50 text-[8px] lg:text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">
+          <thead className="bg-background/50 text-[8px] lg:text-[10px] font-black text-secondary opacity-60 uppercase tracking-widest border-b border-slate-100">
             <tr>
               <th className="w-16 lg:w-32 px-2 lg:px-8 py-4 lg:py-6">DATA</th>
               <th className="px-2 lg:px-8 py-4 lg:py-6 text-center">HISTÓRICO</th>
@@ -276,22 +276,22 @@ const CashBookView: React.FC<Props> = ({ transactions, addTransaction }) => {
               <th className="w-20 lg:w-40 px-2 lg:px-8 py-4 lg:py-6 text-center">SAÍDA</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-50">
+          <tbody className="divide-y divide-slate-100">
             {filteredData.list.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-8 py-16 text-center text-slate-300 font-bold italic uppercase text-[10px] tracking-widest">Nenhum registro de fluxo de caixa.</td>
+                <td colSpan={4} className="px-8 py-16 text-center text-secondary opacity-30 font-bold italic uppercase text-[10px] tracking-widest">Nenhum registro de fluxo de caixa.</td>
               </tr>
             ) : (
               filteredData.list.map((t) => (
-                <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
-                  <td className="px-2 lg:px-8 py-3 lg:py-6 font-bold text-slate-400 text-[8px] lg:text-[10px]">
+                <tr key={t.id} className="hover:bg-background/50 transition-colors">
+                  <td className="px-2 lg:px-8 py-3 lg:py-6 font-bold text-secondary opacity-60 text-[8px] lg:text-[10px]">
                     {formatDateSafe(t.date, 'SHORT')}
                   </td>
-                  <td className="px-2 lg:px-8 py-3 lg:py-6 font-black text-slate-800 uppercase text-[9px] lg:text-xs tracking-tight text-center truncate">{t.description}</td>
-                  <td className="px-2 lg:px-8 py-3 lg:py-6 font-black text-emerald-500 text-[9px] lg:text-sm text-center">
+                  <td className="px-2 lg:px-8 py-3 lg:py-6 font-black text-dark uppercase text-[9px] lg:text-xs tracking-tight text-center truncate">{t.description}</td>
+                  <td className="px-2 lg:px-8 py-3 lg:py-6 font-black text-success text-[9px] lg:text-sm text-center">
                     {t.type === TransactionType.INCOME ? `R$ ${t.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '-'}
                   </td>
-                  <td className="px-2 lg:px-8 py-3 lg:py-6 font-black text-red-500 text-[9px] lg:text-sm text-center">
+                  <td className="px-2 lg:px-8 py-3 lg:py-6 font-black text-danger text-[9px] lg:text-sm text-center">
                     {t.type === TransactionType.EXPENSE ? `R$ ${t.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '-'}
                   </td>
                 </tr>

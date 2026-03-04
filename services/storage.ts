@@ -10,6 +10,7 @@ const INITIAL_STATE: AppState = {
   cards: [],
   loans: [],
   bills: [],
+  recurringBills: [],
   piggyBank: {
     balance: 0,
     history: []
