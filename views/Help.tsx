@@ -11,7 +11,8 @@ import {
   PiggyBank, 
   UserCog,
   HelpCircle,
-  ChevronRight
+  ChevronRight,
+  Plus
 } from 'lucide-react';
 
 const HelpView: React.FC = () => {
@@ -22,6 +23,13 @@ const HelpView: React.FC = () => {
       title: 'Visão Geral',
       description: 'O coração do seu app. Aqui você vê o saldo total, o resumo do mês, o progresso das suas contas e um gráfico rápido das suas finanças.',
       features: ['Saldo Consolidado', 'Resumo Mensal', 'Gráfico de Despesas', 'Atalhos Rápidos']
+    },
+    {
+      id: 'daily',
+      icon: Plus,
+      title: 'Gasto do Dia a Dia',
+      description: 'A aba mais rápida do app. Use para registrar seus gastos imediatos de forma simples e direta.',
+      features: ['Lançamento Rápido', 'Foco em Despesas', 'Feedback Instantâneo']
     },
     {
       id: 'bills',
@@ -55,8 +63,8 @@ const HelpView: React.FC = () => {
       id: 'transactions',
       icon: ArrowRightLeft,
       title: 'Extrato',
-      description: 'O histórico completo de tudo o que entra e sai da sua conta principal (débito/dinheiro).',
-      features: ['Histórico Detalhado', 'Filtros por Categoria', 'Exclusão de Registros']
+      description: 'O histórico completo de tudo o que entra e sai da sua conta. Agora você pode editar ou excluir qualquer lançamento diretamente aqui.',
+      features: ['Histórico Detalhado', 'Filtros por Categoria', 'Edição e Exclusão de Itens']
     },
     {
       id: 'cashbook',

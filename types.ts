@@ -48,6 +48,7 @@ export interface Loan {
   paidInstallments: number;
   dueDay?: number; // Day of the month (1-31)
   startDate?: string; // ISO String of when the loan was created
+  nextDueDate?: string; // ISO String of the next installment due date
 }
 
 export interface Bill {
@@ -57,6 +58,8 @@ export interface Bill {
   dueDate: string; // Changed from number (day) to string (ISO date)
   isFixed: boolean; // Fixed vs Monthly/Variable
   isPaid: boolean;
+  totalInstallments?: number; // For "Contas a Prazo"
+  paidInstallments?: number; // For "Contas a Prazo"
 }
 
 export interface PiggyBank {

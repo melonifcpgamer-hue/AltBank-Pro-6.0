@@ -24,7 +24,7 @@ const SummaryCard = ({ title, value, icon: Icon, color, subValue }: any) => (
 );
 
 export default function DashboardView({ state }: { state: AppState }) {
-  const { transactions, bills, loans, piggyBank, user } = state;
+  const { transactions, bills, loans, recurringBills, piggyBank, user } = state;
   const [isMounted, setIsMounted] = useState(false);
 
   // Fix for Recharts "width -1" error: wait for component to mount/calculate layout
@@ -38,6 +38,61 @@ export default function DashboardView({ state }: { state: AppState }) {
 
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
+
+  // Project Recurring and Installment Bills for Dashboard
+  const projectedRecurring = (recurringBills || []).filter(rb => {
+    if (rb.totalInstallments && rb.totalInstallments > 0) {
+      // Use T12:00:00 to avoid timezone shifts when getting the date
+      const startDate = new Date(rb.dueDate + (rb.dueDate.includes('T') ? '' : 'T12:00:00'));
+      const currentViewDate = new Date(currentYear, currentMonth, 1);
+      const monthsDiff = (currentViewDate.getFullYear() - startDate.getFullYear()) * 12 + (currentViewDate.getMonth() - startDate.getMonth());
+      return monthsDiff >= 0 && monthsDiff < rb.totalInstallments;
+    }
+    return true;
+  }).map(rb => {
+    const isPaid = transactions.some(t => {
+      const tDate = new Date(t.date);
+      return t.billId === rb.id && tDate.getMonth() === currentMonth && tDate.getFullYear() === currentYear;
+    });
+    return { ...rb, isPaid };
+  });
+
+  // Project Loans for Dashboard
+  const projectedLoans = (loans || []).filter(loan => {
+    const isPaid = transactions.some(t => {
+      const tDate = new Date(t.date);
+      return t.description.includes(loan.name) && t.category === 'Empréstimos' && tDate.getMonth() === currentMonth && tDate.getFullYear() === currentYear;
+    });
+
+    if (isPaid) return true;
+
+    const refDate = loan.nextDueDate ? new Date(loan.nextDueDate) : (loan.startDate ? new Date(loan.startDate) : new Date());
+    const currentViewDate = new Date(currentYear, currentMonth, 1);
+    const monthsDiff = (currentViewDate.getFullYear() - refDate.getFullYear()) * 12 + (currentViewDate.getMonth() - refDate.getMonth());
+    
+    const installmentsLeft = loan.totalInstallments - loan.paidInstallments;
+    
+    if (loan.nextDueDate) {
+      return monthsDiff === 0 && installmentsLeft > 0;
+    } else if (loan.startDate) {
+      return monthsDiff >= 0 && monthsDiff < loan.totalInstallments;
+    }
+    return loan.paidInstallments < loan.totalInstallments;
+  }).map(loan => {
+    const isPaid = transactions.some(t => {
+      const tDate = new Date(t.date);
+      return t.description.includes(loan.name) && t.category === 'Empréstimos' && tDate.getMonth() === currentMonth && tDate.getFullYear() === currentYear;
+    });
+    return { amount: loan.installmentValue, isPaid };
+  });
+
+  const monthlyVariableBills = bills.filter(b => {
+    const d = new Date(b.dueDate);
+    return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+  });
+
+  const allMonthlyBills = [...monthlyVariableBills, ...projectedRecurring, ...projectedLoans];
+  const pendingBills = allMonthlyBills.filter(b => !b.isPaid).reduce((acc, b) => acc + b.amount, 0);
 
   // FILTER: Exclude Credit Card purchases from cash flow calculations
   // Real cash flow only happens when the invoice is paid (which is a DEBIT transaction)
@@ -58,8 +113,6 @@ export default function DashboardView({ state }: { state: AppState }) {
 
   const balance = cashTransactions.reduce((acc, t) => 
     t.type === TransactionType.INCOME ? acc + t.amount : acc - t.amount, 0);
-
-  const pendingBills = bills.filter(b => !b.isPaid).reduce((acc, b) => acc + b.amount, 0);
   
   // Chart Data
   const categories = monthlyTrans
@@ -121,9 +174,9 @@ export default function DashboardView({ state }: { state: AppState }) {
         <div className="lg:col-span-2 bg-surface p-6 rounded-xl border border-border shadow-sm">
           <h3 className="text-lg font-bold text-dark mb-4">Despesas por Categoria</h3>
           {/* Explicitly set dimensions to prevent Recharts width(-1) error */}
-          <div className="w-full h-[300px]" style={{ width: '100%', height: 300, minHeight: 300 }}>
+          <div className="w-full h-[300px]" style={{ width: '100%', height: 300, minHeight: 300, minWidth: 0 }}>
             {isMounted && chartData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <PieChart>
                     <Pie
                     data={chartData}

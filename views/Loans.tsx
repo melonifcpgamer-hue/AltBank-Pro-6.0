@@ -20,6 +20,7 @@ const LoansView: React.FC<Props> = ({ loans, addLoan, updateLoan, deleteLoan, pa
   const [totalInst, setTotalInst] = useState('48');
   const [paidInst, setPaidInst] = useState('0');
   const [dueDay, setDueDay] = useState('10'); // Default due day
+  const [nextDueDate, setNextDueDate] = useState(new Date().toISOString().split('T')[0]);
 
   useEffect(() => {
     if (editingLoan) {
@@ -29,6 +30,11 @@ const LoansView: React.FC<Props> = ({ loans, addLoan, updateLoan, deleteLoan, pa
       setTotalInst(editingLoan.totalInstallments.toString());
       setPaidInst(editingLoan.paidInstallments.toString());
       setDueDay((editingLoan.dueDay || 10).toString());
+      if (editingLoan.nextDueDate) {
+        setNextDueDate(editingLoan.nextDueDate.split('T')[0]);
+      } else if (editingLoan.startDate) {
+        setNextDueDate(editingLoan.startDate.split('T')[0]);
+      }
       setShowAdd(true);
     }
   }, [editingLoan]);
@@ -42,6 +48,7 @@ const LoansView: React.FC<Props> = ({ loans, addLoan, updateLoan, deleteLoan, pa
     setTotalInst('48');
     setPaidInst('0');
     setDueDay('10');
+    setNextDueDate(new Date().toISOString().split('T')[0]);
   };
 
   const handleSave = () => {
@@ -56,7 +63,8 @@ const LoansView: React.FC<Props> = ({ loans, addLoan, updateLoan, deleteLoan, pa
       installmentValue: parseFloat(instVal),
       totalInstallments: parseInt(totalInst),
       paidInstallments: parseInt(paidInst),
-      dueDay: parseInt(dueDay) // Save the day
+      dueDay: parseInt(dueDay), // Save the day
+      nextDueDate: new Date(nextDueDate + 'T12:00:00').toISOString()
     };
 
     if (editingLoan) {
@@ -68,24 +76,18 @@ const LoansView: React.FC<Props> = ({ loans, addLoan, updateLoan, deleteLoan, pa
   };
 
   const getNextDueDate = (loan: Loan) => {
-    // If we have a start date, calculate based on that
+    if (loan.nextDueDate) {
+      return new Date(loan.nextDueDate);
+    }
+    
+    // Fallback for old loans
     const start = loan.startDate ? new Date(loan.startDate) : new Date();
     const day = loan.dueDay || 10;
     
-    // Logic: The "next" due date is the Start Date + PaidInstallments (Months).
-    // Example: Started in Feb (Month 1). Paid 0. Due is Feb.
-    // Paid 1. Next due is Feb + 1 Month = March.
-    
     const nextDate = new Date(start);
-    // Set to the specific Due Day first to handle month rollover correctly if possible,
-    // but safer to add months first then set date.
-    nextDate.setDate(1); // Set to 1st to avoid skipping months (e.g. Jan 31 -> Feb 28)
+    nextDate.setDate(1); 
     nextDate.setMonth(start.getMonth() + loan.paidInstallments);
     
-    // Now try to set the day. If day is 31 and month is Feb, JS will auto-roll to March.
-    // To keep it simple and consistent with user expectation "Next Month", we let JS handle overflow 
-    // or clamp it? Let's let JS handle it (30 Feb -> 2 March) or clamp.
-    // Clamping is better for visual consistency:
     const maxDay = new Date(nextDate.getFullYear(), nextDate.getMonth() + 1, 0).getDate();
     nextDate.setDate(Math.min(day, maxDay));
     
@@ -119,27 +121,36 @@ const LoansView: React.FC<Props> = ({ loans, addLoan, updateLoan, deleteLoan, pa
                 <input value={desc} onChange={e => setDesc(e.target.value)} placeholder="Ex: Financiamento Carro" className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">VALOR TOTAL DEVEDOR</label>
+                <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">VALOR TOTAL (SOMA DE TODAS AS PARCELAS)</label>
                 <input type="number" value={total} onChange={e => setTotal(e.target.value)} placeholder="0.00" className="w-full bg-background border-none p-4 rounded-xl mt-1 font-black text-lg focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                    <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">DIA VENCIMENTO</label>
+                    <input type="number" min="1" max="31" value={dueDay} onChange={e => setDueDay(e.target.value)} placeholder="10" className="w-full bg-background border-none p-4 rounded-xl mt-1 font-black text-lg focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
+                </div>
+                <div>
+                    <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">DATA DO PRÓXIMO VENCIMENTO</label>
+                    <input type="date" value={nextDueDate} onChange={e => setNextDueDate(e.target.value)} className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
+                    <p className="text-[8px] font-bold text-primary mt-1 ml-1 uppercase tracking-widest italic">
+                      Informe a data da próxima parcela que você deve pagar.
+                    </p>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                     <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">VALOR PARCELA</label>
                     <input type="number" value={instVal} onChange={e => setInstVal(e.target.value)} placeholder="0.00" className="w-full bg-background border-none p-4 rounded-xl mt-1 font-black text-lg focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
                 </div>
-                <div>
-                    <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">DIA VENCIMENTO</label>
-                    <input type="number" min="1" max="31" value={dueDay} onChange={e => setDueDay(e.target.value)} placeholder="10" className="w-full bg-background border-none p-4 rounded-xl mt-1 font-black text-lg focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">TOTAL PARCELAS</label>
-                  <input type="number" value={totalInst} onChange={e => setTotalInst(e.target.value)} className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">JÁ PAGAS</label>
-                  <input type="number" value={paidInst} onChange={e => setPaidInst(e.target.value)} className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">TOTAL</label>
+                    <input type="number" value={totalInst} onChange={e => setTotalInst(e.target.value)} className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">PAGAS</label>
+                    <input type="number" value={paidInst} onChange={e => setPaidInst(e.target.value)} className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -162,7 +173,7 @@ const LoansView: React.FC<Props> = ({ loans, addLoan, updateLoan, deleteLoan, pa
         ) : (
           loans.map(loan => {
             const progress = (loan.paidInstallments / loan.totalInstallments) * 100;
-            const remaining = loan.totalAmount - (loan.paidInstallments * loan.installmentValue);
+            const remaining = (loan.totalInstallments - loan.paidInstallments) * loan.installmentValue;
             const nextDue = getNextDueDate(loan);
             
             return (
@@ -189,7 +200,11 @@ const LoansView: React.FC<Props> = ({ loans, addLoan, updateLoan, deleteLoan, pa
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div>
+                      <p className="text-[9px] font-bold text-secondary uppercase tracking-widest">VALOR TOTAL</p>
+                      <p className="font-black text-dark opacity-60 text-xs">R$ {loan.totalAmount.toLocaleString('pt-BR')}</p>
+                    </div>
                     <div>
                       <p className="text-[9px] font-bold text-secondary uppercase tracking-widest">VL. PARCELA</p>
                       <p className="font-black text-dark">R$ {loan.installmentValue.toLocaleString('pt-BR')}</p>

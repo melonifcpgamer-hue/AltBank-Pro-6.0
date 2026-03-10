@@ -16,7 +16,8 @@ import {
   DollarSign,
   Receipt,
   HelpCircle,
-  Camera
+  Camera,
+  Plus
 } from 'lucide-react';
 import { AppState, UserProfile, Transaction, TransactionType, PaymentMethod, Bill, Loan, CreditCard } from './types';
 import { loadState, saveState } from './services/storage';
@@ -34,6 +35,7 @@ import SalaryView from './views/Salary';
 import InvoicesView from './views/Invoices';
 import BillsView from './views/Bills';
 import HelpView from './views/Help';
+import DailyExpensesView from './views/DailyExpenses';
 
 // Auth Component - Login & Register
 // Removed legacy AuthScreen as we use WelcomeScreen for quick setup
@@ -76,14 +78,10 @@ const WelcomeScreen = ({ onComplete }: { onComplete: (name: string, income: numb
       <div className="w-full max-w-md bg-surface p-8 rounded-[2.5rem] shadow-xl border border-slate-200 animate-in fade-in zoom-in duration-300">
         <div className="text-center mb-8">
           <img 
-            src="https://ais-pre-3xwdkaadvuqdwlij3ayg7k-25828092141.us-east1.run.app/logo.png" 
+            src="./logo.png" 
             alt="AltBank Pro Logo" 
             className="w-32 h-32 mx-auto mb-4 object-contain drop-shadow-lg"
             referrerPolicy="no-referrer"
-            onError={(e) => {
-              // Fallback if image doesn't load
-              (e.target as HTMLImageElement).src = 'https://picsum.photos/seed/finance/200/200';
-            }}
           />
           <h1 className="text-3xl font-black text-[#0ea5e9] mb-2 tracking-tighter italic">AltBank Pro</h1>
           <p className="text-secondary font-bold text-xs uppercase tracking-widest">
@@ -270,6 +268,16 @@ export default function App() {
     }) : null);
   };
 
+  const updateTransaction = (id: string, updatedData: Partial<Transaction>) => {
+    setState(prev => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        transactions: prev.transactions.map(t => t.id === id ? { ...t, ...updatedData } : t)
+      };
+    });
+  };
+
   const updatePiggyBank = (amount: number, type: 'DEPOSIT' | 'WITHDRAW') => {
     setState(prev => {
       if (!prev) return null;
@@ -314,29 +322,46 @@ export default function App() {
     });
   };
 
-  const payLoanInstallment = (loanId: string) => {
+  const payLoanInstallment = (loanId: string, customDate?: string) => {
     setState(prev => {
         if (!prev) return null;
         return {
             ...prev,
             loans: prev.loans.map(loan => {
                 if (loan.id !== loanId) return loan;
-                if (loan.remainingAmount <= 0) return loan;
+                if (loan.paidInstallments >= loan.totalInstallments) return loan;
+
+                // Calculate next due date
+                let nextDueDate = loan.nextDueDate;
+                if (nextDueDate) {
+                  const currentNext = new Date(nextDueDate);
+                  const originalDay = currentNext.getDate();
+                  const nextMonth = new Date(currentNext.getFullYear(), currentNext.getMonth() + 1, 1);
+                  const maxDay = new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 0).getDate();
+                  nextMonth.setDate(Math.min(originalDay, maxDay));
+                  nextDueDate = nextMonth.toISOString();
+                } else {
+                  // Fallback for old loans: set to next month's due day
+                  const now = new Date();
+                  const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, loan.dueDay || 10);
+                  nextDueDate = nextMonth.toISOString();
+                }
 
                 return {
-                ...loan,
-                remainingAmount: Math.max(0, loan.remainingAmount - loan.installmentValue),
-                paidInstallments: loan.paidInstallments + 1
+                  ...loan,
+                  remainingAmount: Math.max(0, (loan.totalInstallments - (loan.paidInstallments + 1)) * loan.installmentValue),
+                  paidInstallments: loan.paidInstallments + 1,
+                  nextDueDate
                 };
             }),
             transactions: [
                 {
                     id: Date.now().toString(),
-                    description: `Pagamento Parcela`,
+                    description: `Pagamento Parcela: ${prev.loans.find(l => l.id === loanId)?.name}`,
                     amount: prev.loans.find(l => l.id === loanId)?.installmentValue || 0,
                     type: TransactionType.EXPENSE,
                     category: 'Empréstimos',
-                    date: new Date().toISOString(),
+                    date: customDate || new Date().toISOString(),
                     paymentMethod: PaymentMethod.DEBIT
                 },
                 ...prev.transactions
@@ -349,14 +374,15 @@ export default function App() {
   const addLoan = (loanData: any) => {
     const newLoan: Loan = {
       id: Date.now().toString(),
-      name: loanData.description,
+      name: loanData.description || loanData.name,
       totalAmount: loanData.totalAmount,
-      remainingAmount: loanData.totalAmount - (loanData.paidInstallments * loanData.installmentValue),
+      remainingAmount: (loanData.totalInstallments - loanData.paidInstallments) * loanData.installmentValue,
       installmentValue: loanData.installmentValue,
       totalInstallments: loanData.totalInstallments,
       paidInstallments: loanData.paidInstallments,
       dueDay: loanData.dueDay, // Store due day
-      startDate: new Date().toISOString() // Store creation date to calculate future installments
+      startDate: loanData.startDate || new Date().toISOString(),
+      nextDueDate: loanData.nextDueDate || loanData.startDate || new Date().toISOString()
     };
     setState(prev => prev ? ({ ...prev, loans: [...prev.loans, newLoan] }) : null);
   };
@@ -369,8 +395,11 @@ export default function App() {
             loans: prev.loans.map(l => {
                 if (l.id !== id) return l;
                 const updated = { ...l, ...loanData };
-                if (loanData.name) updated.name = loanData.name; 
-                updated.remainingAmount = updated.totalAmount - (updated.paidInstallments * updated.installmentValue);
+                const data = loanData as any;
+                if (data.description) updated.name = data.description;
+                if (data.name) updated.name = data.name; 
+                if (data.nextDueDate) updated.nextDueDate = data.nextDueDate;
+                updated.remainingAmount = (updated.totalInstallments - updated.paidInstallments) * updated.installmentValue;
                 return updated;
             })
         };
@@ -389,12 +418,14 @@ export default function App() {
           amount: billData.amount,
           dueDate: billData.dueDate,
           isFixed: billData.isFixed,
-          isPaid: false
+          isPaid: false,
+          totalInstallments: billData.totalInstallments,
+          paidInstallments: billData.paidInstallments || 0
       };
       
       setState(prev => {
           if (!prev) return null;
-          if (billData.isFixed) {
+          if (billData.isFixed || (billData.totalInstallments && billData.totalInstallments > 0)) {
               return { ...prev, recurringBills: [...(prev.recurringBills || []), newBill] };
           }
           return { ...prev, bills: [...prev.bills, newBill] };
@@ -435,9 +466,17 @@ export default function App() {
             };
         }
 
-        // If not found in normal bills, it might be a recurring one being paid for a specific month
-        // In this case, we don't mark the template as paid, but we should probably track it.
-        // For now, the view will handle the "isPaid" status by checking transactions.
+        // Check if it's a recurring/installment bill
+        const recurringToPay = (prev.recurringBills || []).find(b => b.id === billId);
+        if (recurringToPay && recurringToPay.totalInstallments) {
+            return {
+                ...prev,
+                recurringBills: (prev.recurringBills || []).map(b => 
+                    b.id === billId ? { ...b, paidInstallments: (b.paidInstallments || 0) + 1 } : b
+                )
+            };
+        }
+
         return prev;
     });
   }
@@ -511,7 +550,7 @@ export default function App() {
       <div className="md:hidden fixed top-0 left-0 right-0 min-h-16 h-auto bg-surface border-b border-border flex items-center justify-between px-4 z-50 shadow-sm pt-[env(safe-area-inset-top)] pb-2 transition-all duration-200">
         <div className="flex items-center gap-2">
           <img 
-            src="https://ais-pre-3xwdkaadvuqdwlij3ayg7k-25828092141.us-east1.run.app/logo.png" 
+            src="./logo.png" 
             alt="Logo" 
             className="w-8 h-8 object-contain"
             referrerPolicy="no-referrer"
@@ -533,7 +572,7 @@ export default function App() {
         <div className="p-6 shrink-0">
           <div className="flex items-center gap-3">
             <img 
-              src="https://ais-pre-3xwdkaadvuqdwlij3ayg7k-25828092141.us-east1.run.app/logo.png" 
+              src="./logo.png" 
               alt="AltBank Pro Logo" 
               className="w-10 h-10 object-contain drop-shadow-sm"
               referrerPolicy="no-referrer"
@@ -546,6 +585,7 @@ export default function App() {
 
         <nav className="px-4 space-y-2 mt-4 flex-1 overflow-y-auto no-scrollbar pb-4">
           <NavItem id="dashboard" icon={LayoutDashboard} label="Visão Geral" />
+          <NavItem id="daily" icon={Plus} label="Gasto do Dia a Dia" />
           <NavItem id="bills" icon={Receipt} label="Minhas Contas" />
           <NavItem id="salary" icon={DollarSign} label="Salário" />
           <NavItem id="cards" icon={CreditCardIcon} label="Cartões" />
@@ -585,6 +625,7 @@ export default function App() {
       <main className="flex-1 overflow-y-auto h-screen pt-[calc(4rem+env(safe-area-inset-top))] md:pt-0 bg-background pb-[env(safe-area-inset-bottom)]">
         <div className="p-4 md:p-6 max-w-7xl mx-auto">
           {currentView === 'dashboard' && <DashboardView state={state} />}
+          {currentView === 'daily' && <DailyExpensesView state={state} onAdd={addTransaction} />}
           {currentView === 'salary' && <SalaryView user={state.user} transactions={state.transactions} addTransaction={addTransaction} />}
           {currentView === 'invoices' && <InvoicesView cards={state.cards} transactions={state.transactions} addTransaction={addTransaction} deleteTransaction={deleteTransaction} />}
           {currentView === 'bills' && 
@@ -592,14 +633,16 @@ export default function App() {
                 bills={state.bills} 
                 recurringBills={state.recurringBills || []}
                 transactions={state.transactions}
+                loans={state.loans}
                 addBill={addBill} 
                 deleteBill={deleteBill} 
                 payBill={payBill}
                 addTransaction={addTransaction}
                 updateBill={updateBill}
+                payLoanInstallment={payLoanInstallment}
              />
           }
-          {currentView === 'transactions' && <TransactionsView state={state} onAdd={addTransaction} />}
+          {currentView === 'transactions' && <TransactionsView state={state} onUpdate={updateTransaction} onDelete={deleteTransaction} />}
           {currentView === 'cashbook' && <CashBookView transactions={state.transactions} addTransaction={addTransaction} />}
           {currentView === 'cards' && <CardsView cards={state.cards} addCard={addCard} deleteCard={deleteCard} />}
           {currentView === 'loans' && 
@@ -612,7 +655,23 @@ export default function App() {
             />}
           {currentView === 'piggy' && <PiggyBankView state={state} onUpdate={updatePiggyBank} />}
           {currentView === 'profile' && state.user && <ProfileView user={state.user} onUpdate={updateProfile} onReset={handleLogout} />}
-          {currentView === 'settings' && state.user && <SettingsView user={state.user} onUpdate={updateProfile} />}
+          {currentView === 'settings' && state.user && (
+            <SettingsView 
+              user={state.user} 
+              state={state}
+              onUpdate={updateProfile} 
+              onImport={(fullData: any) => {
+                if (fullData.user && fullData.state) {
+                  // Save user profile
+                  localStorage.setItem('altbank_local_user_profile', JSON.stringify(fullData.user));
+                  // Save app state
+                  saveState(fullData.user.email, fullData.state);
+                  // Reload app
+                  window.location.reload();
+                }
+              }}
+            />
+          )}
           {currentView === 'help' && <HelpView />}
         </div>
       </main>

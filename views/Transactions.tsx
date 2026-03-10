@@ -1,59 +1,42 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { AppState, Transaction, TransactionType, PaymentMethod } from '../types';
-import { Plus, Download, Filter, Calendar, Tag, CreditCard as CardIcon } from 'lucide-react';
+import { Download, Tag, CreditCard as CardIcon, Trash2, Edit2, X, Check } from 'lucide-react';
 
 interface TransactionsViewProps {
   state: AppState;
-  onAdd: (t: Transaction) => void;
+  onUpdate: (id: string, t: Partial<Transaction>) => void;
+  onDelete: (id: string) => void;
 }
 
-export default function TransactionsView({ state, onAdd }: TransactionsViewProps) {
-  const [showModal, setShowModal] = useState(false);
+export default function TransactionsView({ state, onUpdate, onDelete }: TransactionsViewProps) {
   const [filter, setFilter] = useState('ALL'); // ALL, INCOME, EXPENSE
+  const [editingId, setEditingId] = useState<string | null>(null);
+  
+  // Edit Form State
+  const [editDesc, setEditDesc] = useState('');
+  const [editAmount, setEditAmount] = useState('');
+  const [editDate, setEditDate] = useState('');
+  const [editCategory, setEditCategory] = useState('');
 
-  // Form State
-  const [desc, setDesc] = useState('');
-  const [amount, setAmount] = useState('');
-  const [type, setType] = useState<TransactionType>(TransactionType.EXPENSE);
-  const [method, setMethod] = useState<PaymentMethod>(PaymentMethod.DEBIT);
-  const [category, setCategory] = useState('Outros');
-  const [cardId, setCardId] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [nextInvoice, setNextInvoice] = useState(false);
-  const [installments, setInstallments] = useState('1');
+  const handleEdit = (t: Transaction) => {
+    setEditingId(t.id);
+    setEditDesc(t.description);
+    setEditAmount(t.amount.toString());
+    setEditDate(t.date.split('T')[0]);
+    setEditCategory(t.category);
+  };
 
-  // Automatic Logic for Next Invoice
-  useEffect(() => {
-    if (method === PaymentMethod.CREDIT && cardId && date) {
-        const card = state.cards.find(c => c.id === cardId);
-        if (card) {
-            const transactionDate = new Date(date);
-            const day = transactionDate.getDate() + 1; // Fix timezone offset for calculation (YYYY-MM-DD is UTC 0 usually)
-            // Actually, splitting ISO string gives local date part usually, but let's be safe.
-            // Better: parseInt(date.split('-')[2])
-            const dayOfMonth = parseInt(date.split('-')[2]);
-            
-            // Logic: Closing date is approx 7 days before due date
-            // If Due Day is 15, Closing is 8.
-            // If Day is 12. 12 >= 8 -> Next Invoice.
-            let closingDay = card.dueDay - 7;
-            
-            // Handle early month due dates (e.g. Due 5th -> Closing ~28th prev month)
-            // If closingDay <= 0, it wraps to previous month, effectively meaning "early in the month is already next invoice"
-            // But for simplicity of the requested logic:
-            if (closingDay <= 0) closingDay = 1; // Fallback for very early dates
-            
-            if (dayOfMonth >= closingDay) {
-                setNextInvoice(true);
-            } else {
-                setNextInvoice(false);
-            }
-        }
-    }
-  }, [cardId, date, method, state.cards]);
+  const handleSaveEdit = (id: string) => {
+    onUpdate(id, {
+      description: editDesc,
+      amount: parseFloat(editAmount),
+      date: new Date(editDate + 'T12:00:00').toISOString(),
+      category: editCategory
+    });
+    setEditingId(null);
+  };
 
   // FILTER: Only show NON-CREDIT transactions in the Extract.
-  // Credit transactions belong in the Invoice view until paid.
   const filteredTransactions = state.transactions.filter(t => {
     if (t.paymentMethod === PaymentMethod.CREDIT) return false;
     
@@ -61,61 +44,7 @@ export default function TransactionsView({ state, onAdd }: TransactionsViewProps
     return t.type === filter;
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!desc || !amount) return;
-
-    const numInstallments = parseInt(installments) || 1;
-    const totalAmount = parseFloat(amount);
-    const installmentValue = totalAmount / numInstallments;
-
-    if (method === PaymentMethod.CREDIT && numInstallments > 1) {
-        // Create multiple transactions for installments
-        for (let i = 0; i < numInstallments; i++) {
-            const installmentDate = new Date(date + 'T12:00:00');
-            installmentDate.setMonth(installmentDate.getMonth() + i);
-            
-            const newTransaction: Transaction = {
-                id: Date.now().toString() + i,
-                description: `${desc} (${i + 1}/${numInstallments})`,
-                amount: installmentValue,
-                type,
-                date: installmentDate.toISOString(),
-                category,
-                paymentMethod: method,
-                cardId: cardId,
-                nextInvoice: nextInvoice,
-                installments: { current: i + 1, total: numInstallments }
-            };
-            onAdd(newTransaction);
-        }
-    } else {
-        const newTransaction: Transaction = {
-            id: Date.now().toString(),
-            description: desc,
-            amount: totalAmount,
-            type,
-            date: new Date(date + 'T12:00:00').toISOString(),
-            category,
-            paymentMethod: method,
-            cardId: method === PaymentMethod.CREDIT ? cardId : undefined,
-            nextInvoice: method === PaymentMethod.CREDIT ? nextInvoice : undefined
-        };
-        onAdd(newTransaction);
-    }
-
-    setShowModal(false);
-    // Reset
-    setDesc('');
-    setAmount('');
-    setType(TransactionType.EXPENSE);
-    setDate(new Date().toISOString().split('T')[0]);
-    setNextInvoice(false);
-    setInstallments('1');
-  };
-
   const handleExport = () => {
-      // Export should also respect the view's logic (excluding raw credit card purchases)
       const text = filteredTransactions.map(t => 
         `${new Date(t.date).toLocaleDateString()} | ${t.description} | ${t.type} | R$ ${t.amount.toFixed(2)}`
       ).join('\n');
@@ -131,19 +60,13 @@ export default function TransactionsView({ state, onAdd }: TransactionsViewProps
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-        <h2 className="text-2xl font-bold text-dark">Extrato & Lançamentos</h2>
+        <h2 className="text-2xl font-bold text-dark">Extrato de Lançamentos</h2>
         <div className="flex gap-2 w-full md:w-auto">
             <button 
                 onClick={handleExport}
                 className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-surface hover:opacity-80 text-secondary px-4 py-2 rounded-lg transition-colors border border-border font-medium"
             >
                 <Download size={18} /> Exportar
-            </button>
-            <button 
-                onClick={() => setShowModal(true)}
-                className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-[#0ea5e9] hover:opacity-90 text-white px-4 py-2 rounded-lg transition-colors shadow-md font-bold"
-            >
-                <Plus size={18} /> Novo
             </button>
         </div>
       </div>
@@ -170,38 +93,121 @@ export default function TransactionsView({ state, onAdd }: TransactionsViewProps
         <div className="divide-y divide-border/50">
           {filteredTransactions.map((t) => (
             <div key={t.id} className="p-4 hover:bg-background/30 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3">
-              {/* Left Side: Icon & Info */}
-              <div className="flex items-start gap-4">
-                 {/* Date Box */}
-                 <div className="bg-background text-secondary rounded-lg p-2 text-center min-w-[3.5rem] border border-border">
-                    <div className="text-xs font-bold uppercase">{new Date(t.date).toLocaleDateString('pt-BR', { month: 'short' })}</div>
-                    <div className="text-xl font-bold leading-none text-dark">{new Date(t.date).getDate()}</div>
-                 </div>
-
-                 <div>
-                    <h3 className="text-lg font-bold text-dark">{t.description}</h3>
-                    <div className="flex flex-wrap gap-2 mt-1 text-sm text-secondary">
-                        <span className="flex items-center gap-1 bg-background px-2 py-0.5 rounded text-xs font-medium">
-                            <Tag size={12}/> {t.category}
-                        </span>
-                        <span className="flex items-center gap-1 bg-background px-2 py-0.5 rounded text-xs font-medium">
-                            <CardIcon size={12}/> {t.paymentMethod}
-                        </span>
-                        {t.installments && (
-                            <span className="flex items-center gap-1 bg-primary/10 text-primary px-2 py-0.5 rounded text-xs font-bold border border-primary/20">
-                                {t.installments.current}/{t.installments.total}
-                            </span>
-                        )}
+              {editingId === t.id ? (
+                <div className="flex-1 space-y-4 bg-background p-4 rounded-xl border border-primary/20">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-secondary uppercase tracking-widest">Descrição</label>
+                      <input 
+                        value={editDesc} 
+                        onChange={e => setEditDesc(e.target.value)}
+                        className="w-full bg-surface border border-border p-2 rounded-lg text-sm font-bold text-dark outline-none focus:ring-1 focus:ring-primary"
+                      />
                     </div>
-                 </div>
-              </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-secondary uppercase tracking-widest">Valor (R$)</label>
+                      <input 
+                        type="number" step="0.01"
+                        value={editAmount} 
+                        onChange={e => setEditAmount(e.target.value)}
+                        className="w-full bg-surface border border-border p-2 rounded-lg text-sm font-bold text-dark outline-none focus:ring-1 focus:ring-primary"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-secondary uppercase tracking-widest">Data</label>
+                      <input 
+                        type="date"
+                        value={editDate} 
+                        onChange={e => setEditDate(e.target.value)}
+                        className="w-full bg-surface border border-border p-2 rounded-lg text-sm font-bold text-dark outline-none focus:ring-1 focus:ring-primary"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-secondary uppercase tracking-widest">Categoria</label>
+                      <select 
+                        value={editCategory} 
+                        onChange={e => setEditCategory(e.target.value)}
+                        className="w-full bg-surface border border-border p-2 rounded-lg text-sm font-bold text-dark outline-none focus:ring-1 focus:ring-primary"
+                      >
+                        <option>Alimentação</option>
+                        <option>Transporte</option>
+                        <option>Lazer</option>
+                        <option>Saúde</option>
+                        <option>Salário</option>
+                        <option>Educação</option>
+                        <option>Moradia</option>
+                        <option>Outros</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 justify-end">
+                    <button onClick={() => setEditingId(null)} className="flex items-center gap-1 bg-surface text-secondary px-3 py-1.5 rounded-lg text-xs font-bold border border-border">
+                      <X size={14} /> Cancelar
+                    </button>
+                    <button onClick={() => handleSaveEdit(t.id)} className="flex items-center gap-1 bg-primary text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-md">
+                      <Check size={14} /> Salvar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Left Side: Icon & Info */}
+                  <div className="flex items-start gap-4">
+                    {/* Date Box */}
+                    <div className="bg-background text-secondary rounded-lg p-2 text-center min-w-[3.5rem] border border-border">
+                        <div className="text-xs font-bold uppercase">{new Date(t.date).toLocaleDateString('pt-BR', { month: 'short' })}</div>
+                        <div className="text-xl font-bold leading-none text-dark">{new Date(t.date).getDate()}</div>
+                    </div>
 
-              {/* Right Side: Amount */}
-              <div className="flex items-center justify-between md:justify-end gap-4 mt-2 md:mt-0">
-                  <span className={`text-xl md:text-lg font-bold ${t.type === 'INCOME' ? 'text-success' : 'text-danger'}`}>
-                    {t.type === 'INCOME' ? '+' : '-'} R$ {t.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                  </span>
-              </div>
+                    <div>
+                        <h3 className="text-lg font-bold text-dark">{t.description}</h3>
+                        <div className="flex flex-wrap gap-2 mt-1 text-sm text-secondary">
+                            <span className="flex items-center gap-1 bg-background px-2 py-0.5 rounded text-xs font-medium">
+                                <Tag size={12}/> {t.category}
+                            </span>
+                            <span className="flex items-center gap-1 bg-background px-2 py-0.5 rounded text-xs font-medium">
+                                <CardIcon size={12}/> {t.paymentMethod}
+                            </span>
+                            {t.installments && (
+                                <span className="flex items-center gap-1 bg-primary/10 text-primary px-2 py-0.5 rounded text-xs font-bold border border-primary/20">
+                                    {t.installments.current}/{t.installments.total}
+                                </span>
+                            )}
+                        </div>
+                    </div>
+                  </div>
+
+                  {/* Right Side: Amount & Actions */}
+                  <div className="flex items-center justify-between md:justify-end gap-6 mt-2 md:mt-0">
+                      <span className={`text-xl md:text-lg font-bold ${t.type === 'INCOME' ? 'text-success' : 'text-danger'}`}>
+                        {t.type === 'INCOME' ? '+' : '-'} R$ {t.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                      </span>
+                      
+                      <div className="flex items-center gap-2">
+                        <button 
+                          onClick={() => handleEdit(t)}
+                          className="p-2 text-secondary hover:text-primary hover:bg-primary/10 rounded-lg transition-all"
+                          title="Editar"
+                        >
+                          <Edit2 size={16} />
+                        </button>
+                        <button 
+                          onClick={() => {
+                            if (window.confirm('Deseja realmente excluir este lançamento?')) {
+                              onDelete(t.id);
+                            }
+                          }}
+                          className="p-2 text-secondary hover:text-danger hover:bg-danger/10 rounded-lg transition-all"
+                          title="Excluir"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                  </div>
+                </>
+              )}
             </div>
           ))}
 
@@ -213,154 +219,6 @@ export default function TransactionsView({ state, onAdd }: TransactionsViewProps
           )}
         </div>
       </div>
-
-      {/* Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-surface w-full max-w-lg rounded-xl shadow-2xl p-6 border border-border animation-fade-in">
-            <h3 className="text-xl font-bold text-dark mb-6">Novo Lançamento</h3>
-            
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs text-secondary uppercase font-bold">Tipo</label>
-                    <div className="flex mt-1 rounded-lg overflow-hidden border border-border">
-                        <button 
-                            type="button"
-                            onClick={() => setType(TransactionType.EXPENSE)}
-                            className={`flex-1 py-3 text-sm font-bold ${type === TransactionType.EXPENSE ? 'bg-danger text-white' : 'bg-background text-secondary'}`}
-                        >
-                            Saída
-                        </button>
-                        <button 
-                            type="button"
-                            onClick={() => setType(TransactionType.INCOME)}
-                            className={`flex-1 py-3 text-sm font-bold ${type === TransactionType.INCOME ? 'bg-success text-white' : 'bg-background text-secondary'}`}
-                        >
-                            Entrada
-                        </button>
-                    </div>
-                 </div>
-                 <div>
-                    <label className="text-xs text-secondary uppercase font-bold">Valor</label>
-                    <input 
-                        type="number" step="0.01" required
-                        value={amount}
-                        onChange={e => setAmount(e.target.value)}
-                        className="w-full bg-background border border-border rounded-lg p-3 text-dark mt-1 focus:ring-2 focus:ring-primary focus:outline-none"
-                        placeholder="0.00"
-                    />
-                 </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                    <label className="text-xs text-secondary uppercase font-bold">Data</label>
-                    <input 
-                        type="date" required
-                        value={date}
-                        onChange={e => setDate(e.target.value)}
-                        className="w-full bg-background border border-border rounded-lg p-3 text-dark mt-1 focus:ring-2 focus:ring-primary focus:outline-none"
-                    />
-                </div>
-                <div>
-                    <label className="text-xs text-secondary uppercase font-bold">Descrição</label>
-                    <input 
-                        type="text" required
-                        value={desc}
-                        onChange={e => setDesc(e.target.value)}
-                        className="w-full bg-background border border-border rounded-lg p-3 text-dark mt-1 focus:ring-2 focus:ring-primary focus:outline-none"
-                        placeholder="Ex: Mercado"
-                    />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                    <label className="text-xs text-secondary uppercase font-bold">Categoria</label>
-                    <select 
-                        value={category}
-                        onChange={e => setCategory(e.target.value)}
-                        className="w-full bg-background border border-border rounded-lg p-3 text-dark mt-1 focus:ring-2 focus:ring-primary focus:outline-none"
-                    >
-                        <option>Alimentação</option>
-                        <option>Transporte</option>
-                        <option>Lazer</option>
-                        <option>Saúde</option>
-                        <option>Salário</option>
-                        <option>Outros</option>
-                    </select>
-                </div>
-                <div>
-                    <label className="text-xs text-secondary uppercase font-bold">Pagamento</label>
-                    <select 
-                        value={method}
-                        onChange={e => setMethod(e.target.value as PaymentMethod)}
-                        className="w-full bg-background border border-border rounded-lg p-3 text-dark mt-1 focus:ring-2 focus:ring-primary focus:outline-none"
-                    >
-                        <option value={PaymentMethod.DEBIT}>Débito/Dinheiro</option>
-                        <option value={PaymentMethod.CREDIT}>Crédito</option>
-                        <option value={PaymentMethod.PIX}>Pix</option>
-                    </select>
-                </div>
-              </div>
-
-              {method === PaymentMethod.CREDIT && (
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="text-xs text-secondary uppercase font-bold">Cartão</label>
-                            <select 
-                                required
-                                value={cardId}
-                                onChange={e => setCardId(e.target.value)}
-                                className="w-full bg-background border border-border rounded-lg p-3 text-dark mt-1 focus:ring-2 focus:ring-primary focus:outline-none"
-                            >
-                                <option value="">Selecione o Cartão</option>
-                                {state.cards.map(c => (
-                                    <option key={c.id} value={c.id}>{c.name}</option>
-                                ))}
-                            </select>
-                        </div>
-                        <div>
-                            <label className="text-xs text-secondary uppercase font-bold">Parcelas</label>
-                            <select 
-                                value={installments}
-                                onChange={e => setInstallments(e.target.value)}
-                                className="w-full bg-background border border-border rounded-lg p-3 text-dark mt-1 focus:ring-2 focus:ring-primary focus:outline-none"
-                            >
-                                {[1,2,3,4,5,6,7,8,9,10,12,18,24,36].map(n => (
-                                    <option key={n} value={n.toString()}>{n}x</option>
-                                ))}
-                            </select>
-                        </div>
-                    </div>
-
-                    <div className="text-xs text-amber-600 bg-amber-50 p-3 rounded-lg border border-amber-100 font-medium">
-                        Atenção: Lançamentos no crédito aparecerão na aba Faturas e não descontarão do saldo atual até o pagamento da fatura.
-                    </div>
-                  </div>
-              )}
-
-              <div className="flex gap-4 mt-6 pt-4 border-t border-border/50">
-                <button 
-                    type="button" 
-                    onClick={() => setShowModal(false)}
-                    className="flex-1 bg-surface border border-border hover:opacity-80 text-secondary py-3 rounded-lg font-bold transition-colors"
-                >
-                    Cancelar
-                </button>
-                <button 
-                    type="submit" 
-                    className="flex-1 bg-[#0ea5e9] hover:opacity-90 text-white font-bold py-3 rounded-lg shadow-lg transition-colors"
-                >
-                    Salvar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

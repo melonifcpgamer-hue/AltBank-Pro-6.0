@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
-import { UserProfile } from '../types';
-import { Settings as SettingsIcon, Palette, Folder, Info, Check } from 'lucide-react';
+import { UserProfile, AppState } from '../types';
+import { Settings as SettingsIcon, Palette, Folder, Info, Check, Download, Upload, FileJson, Copy, Share2 } from 'lucide-react';
 
 interface Props {
   user: UserProfile;
+  state: AppState;
   onUpdate: (user: UserProfile) => void;
+  onImport: (data: any) => void;
 }
 
-const SettingsView: React.FC<Props> = ({ user, onUpdate }) => {
+const SettingsView: React.FC<Props> = ({ user, state, onUpdate, onImport }) => {
   const themes = [
     { id: 'default', name: 'Claro (Branco e Azul)', color: 'bg-[#0ea5e9]' },
     { id: 'dark', name: 'Escuro (Preto e Branco)', color: 'bg-[#000000]' },
@@ -15,6 +17,83 @@ const SettingsView: React.FC<Props> = ({ user, onUpdate }) => {
 
   const handleThemeChange = (themeId: any) => {
     onUpdate({ ...user, theme: themeId });
+  };
+
+  const handleExport = () => {
+    const exportData = {
+      user: user,
+      state: state,
+      version: '6.0',
+      exportedAt: new Date().toISOString()
+    };
+    
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `altbank_backup_${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportClick = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e: any) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event: any) => {
+          try {
+            const data = JSON.parse(event.target.result);
+            if (data.user && data.state) {
+              if (confirm('Isso irá substituir todos os dados atuais. Deseja continuar?')) {
+                onImport(data);
+              }
+            } else {
+              alert('Arquivo de backup inválido.');
+            }
+          } catch (err) {
+            alert('Erro ao ler o arquivo de backup.');
+          }
+        };
+        reader.readAsText(file);
+      }
+    };
+    input.click();
+  };
+
+  const handleCopyCode = () => {
+    const exportData = {
+      user: user,
+      state: state,
+      version: '6.0'
+    };
+    const code = btoa(JSON.stringify(exportData));
+    navigator.clipboard.writeText(code).then(() => {
+      alert('Código de transferência copiado para a área de transferência!');
+    });
+  };
+
+  const handleImportCode = () => {
+    const code = prompt('Cole o código de transferência aqui:');
+    if (code) {
+      try {
+        const data = JSON.parse(atob(code));
+        if (data.user && data.state) {
+          if (confirm('Isso irá substituir todos os dados atuais. Deseja continuar?')) {
+            onImport(data);
+          }
+        } else {
+          alert('Código de transferência inválido.');
+        }
+      } catch (err) {
+        alert('Erro ao processar o código de transferência.');
+      }
+    }
   };
 
   // Mock directory info for mobile/PWA context
@@ -70,6 +149,81 @@ const SettingsView: React.FC<Props> = ({ user, onUpdate }) => {
               )}
             </button>
           ))}
+        </div>
+      </div>
+
+      {/* Backup Section */}
+      <div className="bg-surface p-6 rounded-[2rem] border border-slate-200 shadow-sm">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
+            <Share2 size={18} />
+          </div>
+          <h3 className="font-bold text-dark uppercase tracking-wider text-sm">Backup e Transferência</h3>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-5 bg-background rounded-2xl border border-slate-100 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
+                <Download size={20} />
+              </div>
+              <div>
+                <h4 className="font-bold text-dark text-sm">Exportar Dados</h4>
+                <p className="text-[10px] text-secondary">Baixe um arquivo com todas as suas informações</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button 
+                onClick={handleExport}
+                className="flex-1 bg-primary text-white text-xs font-bold py-3 rounded-xl hover:opacity-90 transition-all flex items-center justify-center gap-2"
+              >
+                <FileJson size={14} />
+                Baixar JSON
+              </button>
+              <button 
+                onClick={handleCopyCode}
+                className="flex-1 bg-surface border border-slate-200 text-dark text-xs font-bold py-3 rounded-xl hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
+              >
+                <Copy size={14} />
+                Copiar Código
+              </button>
+            </div>
+          </div>
+
+          <div className="p-5 bg-background rounded-2xl border border-slate-100 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-emerald-500/10 rounded-xl flex items-center justify-center text-emerald-600">
+                <Upload size={20} />
+              </div>
+              <div>
+                <h4 className="font-bold text-dark text-sm">Importar Dados</h4>
+                <p className="text-[10px] text-secondary">Restaure seus dados de outro dispositivo</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button 
+                onClick={handleImportClick}
+                className="flex-1 bg-emerald-500 text-white text-xs font-bold py-3 rounded-xl hover:opacity-90 transition-all flex items-center justify-center gap-2"
+              >
+                <FileJson size={14} />
+                Carregar JSON
+              </button>
+              <button 
+                onClick={handleImportCode}
+                className="flex-1 bg-surface border border-slate-200 text-dark text-xs font-bold py-3 rounded-xl hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
+              >
+                <Copy size={14} />
+                Colar Código
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 p-4 bg-amber-50 rounded-2xl border border-amber-100 flex items-start gap-3">
+          <Info size={16} className="text-amber-600 shrink-0 mt-0.5" />
+          <p className="text-[10px] text-amber-800 leading-relaxed">
+            <strong>Atenção:</strong> Ao importar dados, todas as informações atuais deste dispositivo serão substituídas. Recomendamos baixar um backup antes de realizar esta operação.
+          </p>
         </div>
       </div>
 
