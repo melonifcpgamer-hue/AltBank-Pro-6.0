@@ -202,23 +202,22 @@ const BillsManagementView: React.FC<Props> = ({
       if (isPaidThisMonth) return true;
 
       // Only show if not finished
+      if (loan.paidInstallments >= loan.totalInstallments) return false;
+
       const refDate = loan.nextDueDate ? new Date(loan.nextDueDate) : (loan.startDate ? new Date(loan.startDate) : new Date());
       const currentViewDate = new Date(currentYear, activeMonthIndex, 1);
+      
+      // Calculate months difference between the view month and the next due date month
       const monthsDiff = (currentViewDate.getFullYear() - refDate.getFullYear()) * 12 + (currentViewDate.getMonth() - refDate.getMonth());
       
       const installmentsLeft = loan.totalInstallments - loan.paidInstallments;
       
-      if (loan.nextDueDate) {
-        if (monthsDiff < 0) return false;
-        if (monthsDiff >= installmentsLeft) return false;
-        return monthsDiff === 0;
-      } else if (loan.startDate) {
-        if (monthsDiff < 0) return false;
-        if (monthsDiff >= loan.totalInstallments) return false;
-        return monthsDiff === 0;
-      } else {
-        if (loan.paidInstallments >= loan.totalInstallments) return false;
-      }
+      // If we are looking at a month BEFORE the next due date, don't show (unless it was already paid)
+      if (monthsDiff < 0) return false;
+      
+      // If we are looking at a month beyond the remaining installments, don't show
+      if (monthsDiff >= installmentsLeft) return false;
+      
       return true;
     }).map(loan => {
       // Check if paid in this month
@@ -230,18 +229,14 @@ const BillsManagementView: React.FC<Props> = ({
                tDate.getFullYear() === currentYear;
       });
 
-      // Calculate current installment number
-      let currentInstallment = 0;
       const refDate = loan.nextDueDate ? new Date(loan.nextDueDate) : (loan.startDate ? new Date(loan.startDate) : new Date());
       const currentViewDate = new Date(currentYear, activeMonthIndex, 1);
       const monthsDiff = (currentViewDate.getFullYear() - refDate.getFullYear()) * 12 + (currentViewDate.getMonth() - refDate.getMonth());
 
+      // Calculate current installment number for THIS specific month in the view
+      let currentInstallment = 0;
       if (loan.nextDueDate) {
         currentInstallment = loan.paidInstallments + 1 + monthsDiff;
-        if (isPaidThisMonth && monthsDiff < 0) {
-          // If it was paid this month but nextDueDate already moved forward
-          currentInstallment = loan.paidInstallments;
-        }
       } else if (loan.startDate) {
         currentInstallment = monthsDiff + 1;
       } else {
@@ -251,7 +246,7 @@ const BillsManagementView: React.FC<Props> = ({
       const dueDate = new Date(currentYear, activeMonthIndex, loan.dueDay || 10);
       
       return {
-        id: `loan-${loan.id}`,
+        id: `loan-${loan.id}-${activeMonthIndex}-${currentYear}`,
         description: `Empréstimo: ${loan.name}`,
         amount: loan.installmentValue,
         dueDate: dueDate.toISOString(),
@@ -510,23 +505,22 @@ const BillsManagementView: React.FC<Props> = ({
                                     <div className="flex items-center gap-2 mt-0.5">
                                         <span className={`text-[8px] font-bold uppercase tracking-widest flex items-center gap-1 ${(bill as any).isLoan ? 'text-warning' : bill.isFixed ? 'text-primary' : 'text-secondary opacity-60'}`}>
                                             {(bill as any).isLoan 
-                                              ? `PARCELA ${(bill as any).currentInstallment || (bill.paidInstallments || 0) + 1}/${bill.totalInstallments} • VENCE DIA ${new Date(bill.dueDate + (bill.dueDate.includes('T') ? '' : 'T12:00:00')).getDate()}`
+                                              ? `VENCIMENTO: ${new Date(bill.dueDate).getDate()} de ${MONTHS_LIST[new Date(bill.dueDate).getMonth()]} • PARCELA ${(bill as any).currentInstallment}/${bill.totalInstallments}`
                                               : bill.totalInstallments 
-                                                ? `PARCELA ${(bill as any).currentInstallment || (bill.paidInstallments || 0) + 1}/${bill.totalInstallments} • VENCE DIA ${new Date(bill.dueDate + (bill.dueDate.includes('T') ? '' : 'T12:00:00')).getDate()}`
+                                                ? `VENCIMENTO: ${new Date(bill.dueDate).getDate()} de ${MONTHS_LIST[new Date(bill.dueDate).getMonth()]} • PARCELA ${(bill as any).currentInstallment || (bill.paidInstallments || 0) + 1}/${bill.totalInstallments}`
                                                 : bill.isFixed 
-                                                  ? `TODO DIA ${new Date(bill.dueDate + (bill.dueDate.includes('T') ? '' : 'T12:00:00')).getDate()} • RECORRENTE` 
-                                                  : `VENCE DIA ${new Date(bill.dueDate + (bill.dueDate.includes('T') ? '' : 'T12:00:00')).getDate()} • MENSAL`
+                                                  ? `TODO DIA ${new Date(bill.dueDate).getDate()} • RECORRENTE` 
+                                                  : `VENCIMENTO: ${new Date(bill.dueDate).getDate()} de ${MONTHS_LIST[new Date(bill.dueDate).getMonth()]} • MENSAL`
                                             }
                                         </span>
-                                        <span className="text-[8px] font-black text-secondary/40">•</span>
-                                        <span className="text-[8px] font-black text-secondary/60 uppercase">
-                                            {MONTHS_LIST[new Date(bill.dueDate).getMonth()]} {new Date(bill.dueDate).getFullYear()}
-                                            {(bill as any).isLoan && (bill as any).isPaid && (
-                                              <span className="text-primary ml-1 lowercase font-bold">
-                                                • próx: {new Date(loans.find(l => l.id === (bill as any).loanId)?.nextDueDate || '').toLocaleDateString('pt-BR')}
-                                              </span>
-                                            )}
-                                        </span>
+                                        {(bill as any).isLoan && (bill as any).isPaid && (
+                                          <>
+                                            <span className="text-[8px] font-black text-secondary/40">•</span>
+                                            <span className="text-[8px] font-black text-primary uppercase">
+                                              PAGO
+                                            </span>
+                                          </>
+                                        )}
                                     </div>
                                 </div>
                             </div>

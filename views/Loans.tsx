@@ -19,7 +19,6 @@ const LoansView: React.FC<Props> = ({ loans, addLoan, updateLoan, deleteLoan, pa
   const [instVal, setInstVal] = useState('');
   const [totalInst, setTotalInst] = useState('48');
   const [paidInst, setPaidInst] = useState('0');
-  const [dueDay, setDueDay] = useState('10'); // Default due day
   const [nextDueDate, setNextDueDate] = useState(new Date().toISOString().split('T')[0]);
 
   useEffect(() => {
@@ -29,7 +28,6 @@ const LoansView: React.FC<Props> = ({ loans, addLoan, updateLoan, deleteLoan, pa
       setInstVal(editingLoan.installmentValue.toString());
       setTotalInst(editingLoan.totalInstallments.toString());
       setPaidInst(editingLoan.paidInstallments.toString());
-      setDueDay((editingLoan.dueDay || 10).toString());
       if (editingLoan.nextDueDate) {
         setNextDueDate(editingLoan.nextDueDate.split('T')[0]);
       } else if (editingLoan.startDate) {
@@ -47,24 +45,24 @@ const LoansView: React.FC<Props> = ({ loans, addLoan, updateLoan, deleteLoan, pa
     setInstVal('');
     setTotalInst('48');
     setPaidInst('0');
-    setDueDay('10');
     setNextDueDate(new Date().toISOString().split('T')[0]);
   };
 
   const handleSave = () => {
     if (!desc || !total || !instVal) return;
     
-    // Note: 'description' maps to 'name' in our internal type, but we use 'description' 
-    // in the UI props to match the logic requested.
+    const selectedDate = new Date(nextDueDate + 'T12:00:00');
+    const extractedDueDay = selectedDate.getDate();
+
     const loanData = {
-      description: desc, // Maps to name in App.tsx
+      description: desc,
       name: desc,
       totalAmount: parseFloat(total),
       installmentValue: parseFloat(instVal),
       totalInstallments: parseInt(totalInst),
       paidInstallments: parseInt(paidInst),
-      dueDay: parseInt(dueDay), // Save the day
-      nextDueDate: new Date(nextDueDate + 'T12:00:00').toISOString()
+      dueDay: extractedDueDay,
+      nextDueDate: selectedDate.toISOString()
     };
 
     if (editingLoan) {
@@ -124,33 +122,27 @@ const LoansView: React.FC<Props> = ({ loans, addLoan, updateLoan, deleteLoan, pa
                 <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">VALOR TOTAL (SOMA DE TODAS AS PARCELAS)</label>
                 <input type="number" value={total} onChange={e => setTotal(e.target.value)} placeholder="0.00" className="w-full bg-background border-none p-4 rounded-xl mt-1 font-black text-lg focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                    <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">DIA VENCIMENTO</label>
-                    <input type="number" min="1" max="31" value={dueDay} onChange={e => setDueDay(e.target.value)} placeholder="10" className="w-full bg-background border-none p-4 rounded-xl mt-1 font-black text-lg focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
-                </div>
-                <div>
-                    <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">DATA DO PRÓXIMO VENCIMENTO</label>
-                    <input type="date" value={nextDueDate} onChange={e => setNextDueDate(e.target.value)} className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
-                    <p className="text-[8px] font-bold text-primary mt-1 ml-1 uppercase tracking-widest italic">
-                      Informe a data da próxima parcela que você deve pagar.
-                    </p>
-                </div>
+              <div>
+                  <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">DATA DO PRÓXIMO VENCIMENTO</label>
+                  <input type="date" value={nextDueDate} onChange={e => setNextDueDate(e.target.value)} className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
+                  <p className="text-[8px] font-bold text-primary mt-1 ml-1 uppercase tracking-widest italic">
+                    Informe a data da próxima parcela que você deve pagar. O sistema seguirá este dia para os meses seguintes.
+                  </p>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <div>
                     <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">VALOR PARCELA</label>
                     <input type="number" value={instVal} onChange={e => setInstVal(e.target.value)} placeholder="0.00" className="w-full bg-background border-none p-4 rounded-xl mt-1 font-black text-lg focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">TOTAL</label>
-                    <input type="number" value={totalInst} onChange={e => setTotalInst(e.target.value)} className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">PAGAS</label>
-                    <input type="number" value={paidInst} onChange={e => setPaidInst(e.target.value)} className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
-                  </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">TOTAL PARCELAS</label>
+                  <input type="number" value={totalInst} onChange={e => setTotalInst(e.target.value)} className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-secondary tracking-widest uppercase">PAGAS</label>
+                  <input type="number" value={paidInst} onChange={e => setPaidInst(e.target.value)} className="w-full bg-background border-none p-4 rounded-xl mt-1 font-bold focus:ring-2 focus:ring-primary/20 outline-none text-dark" />
                 </div>
               </div>
             </div>
